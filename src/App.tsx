@@ -41,7 +41,7 @@ export default function App() {
         <div id="stage" className="h-full">
           {model !== undefined && <WithoutScene onFail={finish}><Suspense fallback={null}><Scene key={String(mobile)} model={model} mobile={mobile} still={reduced} onReady={finish} /></Suspense></WithoutScene>}
         </div>
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-3/4 bg-gradient-to-t from-night via-night/85 via-60% to-transparent transition-opacity duration-500 md:h-1/2 md:via-night/60" style={{ opacity: STORY[active].kind === 'project' ? 0 : 1 }} />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-3/4 bg-gradient-to-t from-night via-night/60 via-60% to-transparent transition-opacity duration-500 md:h-1/2 md:via-night/60" style={{ opacity: STORY[active].kind === 'hero' || STORY[active].kind === 'experience' ? 1 : 0 }} />
       </div>
       <div role="progressbar" aria-label="Loading the 3D car" aria-valuenow={Math.round(progress * 100)} aria-valuemin={0} aria-valuemax={100} aria-hidden={ready} className={`fixed inset-x-0 top-0 z-40 h-0.5 origin-left bg-racing transition duration-300 ${ready ? 'opacity-0' : ''}`} style={{ transform: `scaleX(${progress})` }} />
       <main id="story" className="relative">

@@ -19,7 +19,7 @@ export default function Lights({ mobile }: { mobile: boolean }) {
     rim.current.intensity = 1.5 - stage.lights * 1.15 // draws the outline while it is dark
     TUBES.forEach((_, i) => {
       const step = THREE.MathUtils.clamp(stage.lights * (TUBES.length + 1) - i, 0, 1), flicker = step > 0.15 && step < 0.6 ? 0.45 + 0.55 * Math.sign(Math.sin(step * 70)) : step
-      tubes.current[i]?.color.setScalar(Math.max(0, flicker) * 2.2 * (1 - stage.dim * 0.6) * (1 - stage.speed))
+      tubes.current[i]?.color.setScalar(Math.max(0, flicker) * 2.2 * (1 - stage.dim * 0.6) * (1 - stage.speed) ** 2)
     })
   })
 

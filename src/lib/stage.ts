@@ -14,7 +14,7 @@ type Stage = typeof stage
 /** The scene draws only when something changes. It sets this so the timeline can ask for a new frame. */
 export const scene = { redraw: () => {} }
 
-const SHIFT = { left: [0.2, 0], right: [-0.2, 0], bottom: [0, 0.17], full: [0, 0] } as const
+const SHIFT = { left: [0.13, 0], right: [-0.13, 0], bottom: [0, 0.15], full: [0, 0] } as const
 
 /** Where each section starts, in screen heights from the top of the page. */
 export function layout(mobile: boolean) {
@@ -35,7 +35,7 @@ export function buildStageTimeline(mobile: boolean) {
     timeline.fromTo(stage, from, { ...to, duration: Math.max(end - start, 0.001), ease, immediateRender: false }, start)
 
   const frames = list.flatMap(({ section, time }) => section.shots.map(shot => {
-    const [x, y] = shot.shift ?? (stacked ? [0, 0.2] : SHIFT[section.side])
+    const [x, y] = shot.shift ? [shot.shift[0], stacked ? -0.4 : shot.shift[1]] : stacked ? [0, 0.2] : SHIFT[section.side]
     return {
       time: time(shot.at), section: section.id, kind: section.kind,
       view: { px: shot.position[0], py: shot.position[1], pz: shot.position[2], tx: shot.target[0], ty: shot.target[1], tz: shot.target[2], fov: shot.fov, shiftX: x, shiftY: y },

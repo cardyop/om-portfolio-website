@@ -36,6 +36,7 @@ After changing your name or role, retake the picture shown when the site is shar
 - `src/data/story.ts`: camera positions and effects
 - `src/lib/stage.ts`: turns the story into one timeline
 - `src/components`: `sections` (text), `three` (3D scene), `layout` (menu, rail, credits)
+- `src/components/layout/Glass.tsx` and the end of `src/index.css`: the liquid glass. Chrome, Edge and Brave bend what is behind it; other browsers and phones only blur it
 - `scripts/prepare-model.mjs`: shrinks the downloaded car (`npm run model -- path/to/file.glb`). Add `--plain` for a red car without any logos
 
 The first version, about the Ferrari F2008, is the first commit in this folder's Git history.

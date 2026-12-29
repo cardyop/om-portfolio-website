@@ -49,8 +49,8 @@ const slug = (name: string) => `project-${name.toLowerCase().replace(/[^a-z0-9]+
 const lap = (project: Project, i: number): Story => ({
   id: slug(project.name), kind: 'project', nav: project.name, side: 'full', length: [2.2, 1.9], still: 0.5, project, lap: i + 1,
   shots: [
-    { at: 0, position: [-13, 1, 0], target: [0, 0.6, 0], fov: 30, shift: [-0.36, -0.38] },
-    { at: 1, position: [-13, 1, 0], target: [0, 0.6, 0], fov: 30, shift: [0.36, -0.38] },
+    { at: 0, position: [-10, 1, 0], target: [0, 0.6, 0], fov: 30, shift: [-0.36, -0.3] },
+    { at: 1, position: [-10, 1, 0], target: [0, 0.6, 0], fov: 30, shift: [0.36, -0.3] },
   ],
   cues: i === 0 ? [{ at: 0, over: 0.7, set: { speed: 0.55, spin: 5, dim: 0.1 } }] : undefined,
 })

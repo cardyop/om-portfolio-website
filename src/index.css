@@ -7,6 +7,11 @@
 /* Small phones held upright */
 @custom-variant small (@media (max-width: 767px) and (min-height: 481px) and (max-height: 740px));
 
+/* Very small phones */
+@custom-variant tiny (@media (max-width: 767px) and (min-height: 481px) and (max-height: 610px));
+/* Laptops with little height */
+@custom-variant low (@media (min-width: 768px) and (min-height: 481px) and (max-height: 800px));
+
 @theme {
   --font-sans: 'Archivo Variable', system-ui, sans-serif;
   --color-night: #0b0a0a;
@@ -24,7 +29,7 @@
   :focus-visible { outline: 2px solid var(--color-sun); outline-offset: 4px; }
 }
 
-@utility headline { font-size: clamp(2.25rem, 5vw, 5rem); @media (max-height: 480px) { font-size: 1.625rem; } }
+@utility headline { font-size: clamp(2.25rem, 5vw, 5rem); @media (min-width: 768px) and (max-height: 800px) { font-size: clamp(2.25rem, 4vw, 3.25rem); } @media (max-height: 480px) { font-size: 1.625rem; } }
 @utility headline-hero { font-size: clamp(2.75rem, 6vw, 6.25rem); @media (max-height: 480px) { font-size: 2.25rem; } }
 @utility figures { font-variant-numeric: tabular-nums; font-stretch: 112%; }
 
@@ -35,3 +40,31 @@ html.lenis, html.lenis body { height: auto; }
 @keyframes cue { 0% { transform: translateY(-100%); } 60%, 100% { transform: translateY(100%); } }
 .cue { animation: cue 2s cubic-bezier(0.7, 0, 0.2, 1) infinite; }
 @media (prefers-reduced-motion: reduce) { .cue { animation: none; } }
+
+/* Liquid glass: clear, slightly tinted so text stays readable, with light caught along the rim. */
+.glass {
+  position: relative;
+  border-radius: 1.75rem;
+  background: linear-gradient(140deg, rgb(255 255 255 / 0.13), rgb(255 255 255 / 0.02) 38%, rgb(255 255 255 / 0.05)), rgb(12 11 13 / 0.44);
+  -webkit-backdrop-filter: blur(16px) saturate(1.6) brightness(0.8);
+  backdrop-filter: blur(16px) saturate(1.6) brightness(0.8);
+  box-shadow:
+    inset 0 1px 0.5px rgb(255 255 255 / 0.42), inset 1px 0 0.5px rgb(255 255 255 / 0.16), inset 0 -1px 0.5px rgb(255 255 255 / 0.18), inset -1px 0 0.5px rgb(255 255 255 / 0.1),
+    inset 0 0 22px rgb(255 255 255 / 0.05), 0 18px 48px rgb(0 0 0 / 0.35);
+}
+.glass-pill { border-radius: 999px; }
+/* Glass inside glass: only tint and rim, because the panel around it already blurs. */
+.glass-button {
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.2), rgb(255 255 255 / 0.07));
+  box-shadow: inset 0 1px 0.5px rgb(255 255 255 / 0.5), inset 0 -1px 0.5px rgb(255 255 255 / 0.16), inset 0 0 0 1px rgb(255 255 255 / 0.08), 0 6px 18px rgb(0 0 0 / 0.25);
+  transition: background-color 0.2s, transform 0.25s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.glass-button:hover { background-color: rgb(255 255 255 / 0.12); }
+.glass-button:active { transform: scale(0.96); }
+.glass-red { background: linear-gradient(180deg, rgb(255 255 255 / 0.2), rgb(255 255 255 / 0) 55%), rgb(196 20 10 / 0.88); }
+.glass-red:hover { background-color: rgb(222 28 16 / 0.92); }
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .glass { background: rgb(22 20 22 / 0.94); } }
+@media (prefers-reduced-transparency: reduce) { .glass { background: rgb(22 20 22 / 0.97); -webkit-backdrop-filter: none; backdrop-filter: none !important; } }
+@media (prefers-reduced-motion: reduce) { .glass-button { transition: none; } .glass-button:active { transform: none; } }
