@@ -1,0 +1,27 @@
+import { useFrame, useThree } from '@react-three/fiber'
+import { useMemo } from 'react'
+import * as THREE from 'three'
+import { stage } from '../../lib/stage'
+
+/** Moves the camera to where the scroll timeline says, and keeps the car clear of the text. */
+export default function CameraRig() {
+  const camera = useThree(s => s.camera) as THREE.PerspectiveCamera, size = useThree(s => s.size), scene = useThree(s => s.scene)
+  const { target, offset } = useMemo(() => ({ target: new THREE.Vector3(), offset: new THREE.Vector3() }), [])
+
+  useFrame(() => {
+    const aspect = size.width / size.height
+    target.set(stage.tx, stage.ty, stage.tz)
+    offset.set(stage.px, stage.py, stage.pz).sub(target)
+    // Tall screens step back so the car still fits, except up close, where a wider lens does the job.
+    const narrow = Math.max(1, 1.45 / aspect), close = offset.length() < 1.6
+    offset.multiplyScalar(close ? 1 : 1 + (narrow - 1) * 0.62)
+    camera.position.copy(target).add(offset)
+    camera.position.y = Math.max(0.12, camera.position.y)
+    camera.lookAt(target)
+    if (scene.fog instanceof THREE.Fog) { scene.fog.near = offset.length() + 4; scene.fog.far = offset.length() + 18 }
+    camera.fov = Math.min(78, stage.fov * (close ? 1 + (narrow - 1) * 0.14 : 1))
+    camera.setViewOffset(size.width, size.height, -stage.shiftX * size.width, stage.shiftY * size.height, size.width, size.height)
+    camera.updateProjectionMatrix()
+  })
+  return null
+}

@@ -1,0 +1,34 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/archivo/wdth.css';
+
+/* Phones held sideways */
+@custom-variant short (@media (max-height: 480px));
+
+@theme {
+  --font-sans: 'Archivo Variable', system-ui, sans-serif;
+  --color-night: #0b0a0a;
+  --color-paper: #f3eee7;
+  --color-soft: #b9b1a8;
+  --color-racing: #ff3320;
+  --color-racing-deep: #c8140a;
+  --color-sun: #ffd21f;
+}
+
+@layer base {
+  html { background: var(--color-night); color: var(--color-paper); }
+  body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+  h1, h2 { font-stretch: 125%; font-weight: 800; letter-spacing: -0.025em; line-height: 0.98; text-wrap: balance; }
+  :focus-visible { outline: 2px solid var(--color-sun); outline-offset: 4px; }
+}
+
+@utility headline { font-size: clamp(2.25rem, 5vw, 5rem); @media (max-height: 480px) { font-size: 1.625rem; } }
+@utility headline-hero { font-size: clamp(2.75rem, 6vw, 6.25rem); @media (max-height: 480px) { font-size: 2.25rem; } }
+@utility figures { font-variant-numeric: tabular-nums; font-stretch: 112%; }
+
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-stopped { overflow: clip; }
+
+@keyframes cue { 0% { transform: translateY(-100%); } 60%, 100% { transform: translateY(100%); } }
+.cue { animation: cue 2s cubic-bezier(0.7, 0, 0.2, 1) infinite; }
+@media (prefers-reduced-motion: reduce) { .cue { animation: none; } }

@@ -1,0 +1,86 @@
+import gsap from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import Lenis from 'lenis'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { SECTIONS } from '../data/sections'
+import { buildStageTimeline, layout, stage } from '../lib/stage'
+
+gsap.registerPlugin(ScrollTrigger)
+
+/**
+ * Connects scrolling to the story: the camera, the car and the text all follow the same position.
+ * Returns the section on screen, and a function that scrolls to a section.
+ */
+export function useScrollProgress(mobile: boolean, reduced: boolean, ready: boolean) {
+  const [active, setActive] = useState(0)
+  const lenis = useRef<Lenis | null>(null)
+
+  useEffect(() => {
+    if (!ready) return
+    const context = gsap.context(() => {
+      const timeline = buildStageTimeline(mobile), { list, total } = layout(mobile)
+      const element = (id: string, part = '') => document.querySelector<HTMLElement>(`#${id} ${part}`)
+
+      if (reduced) {
+        // No camera movement: each section shows one still view, with a simple fade between them.
+        const canvas = document.querySelector('#stage'), show = (i: number) => timeline.time(list[i].time(list[i].section.still))
+        let shown = 0
+        show(0)
+        list.forEach(({ section }, i) => ScrollTrigger.create({
+          trigger: `#${section.id}`, start: 'top center', end: 'bottom center',
+          onToggle: self => {
+            if (!self.isActive || shown === i) return
+            shown = i; setActive(i)
+            gsap.timeline({ overwrite: true }).to(canvas, { opacity: 0, duration: 0.2 }).call(() => { show(i); stage.spin = 0 }).to(canvas, { opacity: 1, duration: 0.3 }, '+=0.05')
+          },
+        }))
+        return
+      }
+
+      // Text fades in as its section arrives and out as it leaves, so one idea is on screen at a time.
+      const text = gsap.timeline({ paused: true })
+      list.forEach(({ section, start, length, time }, i) => {
+        const content = gsap.utils.toArray<HTMLElement>(`#${section.id} [data-content]`), scrim = gsap.utils.toArray<HTMLElement>(`#${section.id} [data-scrim]`), specs = gsap.utils.toArray<HTMLElement>(`#${section.id} [data-spec]`), end = start + length - 1
+        if (i > 0) text.fromTo(content, { autoAlpha: 0, y: 48 }, { autoAlpha: 1, y: 0, duration: 0.4, ease: 'power2.out' }, start - 0.3)
+        if (i < list.length - 1) text.fromTo(content, { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.35, immediateRender: false }, end + 0.05)
+        if (scrim.length) text.fromTo(scrim, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.4 }, start - 0.4).to(scrim, { autoAlpha: 0, duration: 0.4 }, end + 0.05)
+        const slow = section.id === 'power-unit'
+        specs.forEach((spec, n) => text.fromTo(spec, { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: slow ? 0.25 : 0.2, ease: 'power2.out' }, slow ? time(0.4 + n * 0.2) : start + 0.05 + n * 0.12))
+      })
+
+      const rail = element('heritage', '[data-track]'), heritage = list.find(l => l.section.id === 'heritage')!
+      if (rail) text.fromTo(rail, { x: 0 }, { x: () => -Math.max(0, rail.scrollWidth - rail.parentElement!.clientWidth), duration: heritage.length - 1.2, ease: 'none' }, heritage.start + 0.1)
+      const counter = element('speed', '[data-counter]'), speed = list.find(l => l.section.id === 'speed')!
+      if (counter) {
+        const value = { kmh: 0 }
+        text.fromTo(value, { kmh: 0 }, { kmh: 300, duration: speed.length - 1.1, ease: 'power1.out', onUpdate: () => { counter.textContent = String(Math.round(value.kmh)) } }, speed.start)
+      }
+      text.set({}, {}, total)
+
+      const both = gsap.timeline({ scrollTrigger: {
+        trigger: '#story', start: 'top top', end: 'bottom bottom', scrub: 0.6, invalidateOnRefresh: true,
+        onUpdate: self => { const now = self.progress * total; setActive(Math.max(0, list.findLastIndex(l => now >= l.start - 0.5))) },
+      } })
+      both.to([timeline, text], { time: total, duration: total, ease: 'none' })
+
+      const smooth = new Lenis({ lerp: 0.12 }), tick = (t: number) => smooth.raf(t * 1000)
+      lenis.current = smooth
+      smooth.on('scroll', ScrollTrigger.update)
+      gsap.ticker.add(tick); gsap.ticker.lagSmoothing(0)
+      return () => { gsap.ticker.remove(tick); smooth.destroy(); lenis.current = null }
+    })
+    return () => context.revert()
+  }, [mobile, reduced, ready])
+
+  const goTo = useCallback((id: string) => {
+    const section = document.getElementById(id), i = SECTIONS.findIndex(s => s.id === id)
+    if (!section) return
+    // Stop a little way in, where the text has settled.
+    const top = section.offsetTop + (reduced || i === 0 ? 0 : innerHeight * 0.3)
+    if (lenis.current) lenis.current.scrollTo(top, { duration: 1.6 })
+    else scrollTo({ top })
+    section.focus({ preventScroll: true })
+  }, [reduced])
+
+  return { active, goTo }
+}
