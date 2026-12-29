@@ -2,7 +2,8 @@ import { useFrame } from '@react-three/fiber'
 import { useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { stage } from '../../lib/stage'
+import { race } from '../../lib/race'
+import { glare, stage } from '../../lib/stage'
 
 // A long straight in a park at night, in the spirit of Monza. The car never leaves z = 0: the circuit rolls
 // past underneath it, and repeats every LOOP metres. The edges of the track are at x = -6 and x = 7.
@@ -128,14 +129,14 @@ function build() {
 
 /** Asphalt, kerbs and grass, painted by the graphics chip, with the light of the headlights and masts on top. */
 function groundMaterial() {
-  const uniforms = { distance: { value: 0 }, beam: { value: 0 }, flood: { value: 0 }, smear: { value: 0 } }
+  const uniforms = { distance: { value: 0 }, across: { value: 0 }, ahead: { value: 1 }, beam: { value: 0 }, flood: { value: 0 }, smear: { value: 0 } }
   const material = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.92, metalness: 0, envMapIntensity: 0.12 })
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, uniforms)
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGround;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGround = (modelMatrix * vec4(position, 1.0)).xyz;')
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vGround; uniform float distance; uniform float beam; uniform float flood; uniform float smear;
+      varying vec3 vGround; uniform float distance; uniform float across; uniform float ahead; uniform float beam; uniform float flood; uniform float smear;
       float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
       float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
@@ -144,7 +145,7 @@ function groundMaterial() {
       float pool(float x) { float d = vGround.z - 2.1, w = 0.38 + max(d, 0.0) * 0.115, o = (vGround.x - x * (1.0 + max(d, 0.0) * 0.035)) / w;
         return exp(-o * o) * smoothstep(-0.1, 3.0, d) * exp(-max(d, 0.0) / 22.0); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-      float gx = vGround.x, gz = mod(vGround.z + distance, ${LOOP * 4}.0), e = max(fwidth(gx), 0.012), ez = fwidth(vGround.z);
+      float gx = vGround.x + across, gz = mod(vGround.z + distance, ${LOOP * 4}.0), e = max(fwidth(gx), 0.012), ez = fwidth(vGround.z);
       float close = 1.0 - smoothstep(0.02, 0.16, max(ez, fwidth(gx)));
       float grain = mix(0.5, noise(vec2(gx * 46.0, gz * 46.0)), close * (1.0 - smear));
       float patches = noise(vec2(gx * 0.7, gz * 0.09)), streaks = noise(vec2(gx * 7.0, gz * 0.05));
@@ -165,20 +166,20 @@ function groundMaterial() {
       float side = 0.55 + 0.45 * smoothstep(0.0, 9.0, abs(gx - 0.5));
       vec3 night = vec3(0.30, 0.38, 0.56) * 0.36 + vec3(1.0, 0.92, 0.8) * flood * (0.16 + 0.8 * mast * mast) * side;
       float lamps = pool(0.72) + pool(-0.72);
-      vec2 body = vec2(gx / 1.05, (vGround.z + 0.05) / 2.45); float under = smoothstep(1.35, 0.75, length(pow(abs(body), vec2(1.6))));
+      vec2 body = vec2(vGround.x / 1.05, (vGround.z + 0.05) / 2.45); float under = smoothstep(1.35, 0.75, length(pow(abs(body), vec2(1.6))));
       outgoingLight = outgoingLight * 0.45 + diffuseColor.rgb * night * (1.0 - under * 0.85);
-      outgoingLight += (diffuseColor.rgb * 8.0 + 0.012) * vec3(0.88, 0.95, 1.0) * lamps * beam;
+      outgoingLight += (diffuseColor.rgb * 8.0 + 0.012) * vec3(0.88, 0.95, 1.0) * lamps * beam * ahead;
       // The car's own soft light on the road: cool at the sides, red behind the tail lamps
-      float around = exp(-pow(max(length(vec2(gx / 1.5, vGround.z / 2.9)) - 0.72, 0.0) * 3.4, 2.0)) * (1.0 - under);
+      float around = exp(-pow(max(length(vec2(vGround.x / 1.5, vGround.z / 2.9)) - 0.72, 0.0) * 3.4, 2.0)) * (1.0 - under);
       outgoingLight += vec3(0.05, 0.10, 0.30) * around * beam * 0.3;
-      outgoingLight += vec3(0.5, 0.03, 0.015) * exp(-pow(gx / 1.1, 2.0) - pow((vGround.z + 3.0) / 1.0, 2.0)) * beam * 0.22;
+      outgoingLight += vec3(0.5, 0.03, 0.015) * exp(-pow(vGround.x / 1.1, 2.0) - pow((vGround.z + 3.0) / 1.0, 2.0)) * beam * 0.22;
       #include <opaque_fragment>`)
   }
   return { material, uniforms }
 }
 
 export default function Track({ mobile }: { mobile: boolean }) {
-  const world = useRef<THREE.Group>(null!), line = useRef<THREE.Group>(null!)
+  const world = useRef<THREE.Group>(null!)
   const ground = useMemo(groundMaterial, []), scenery = useMemo(build, [])
   const paint = useMemo(() => {
     const repeat = (texture: THREE.Texture, x: number, y = 1) => { texture.repeat.set(x, y); return texture }
@@ -200,24 +201,17 @@ export default function Track({ mobile }: { mobile: boolean }) {
       #include <colorspace_fragment>
       }`,
   }), [])
-  const checks = useMemo(() => {
-    const texture = new THREE.DataTexture(new Uint8Array([232, 226, 218, 255, 14, 13, 13, 255, 14, 13, 13, 255, 232, 226, 218, 255]), 2, 2)
-    texture.wrapS = texture.wrapT = THREE.RepeatWrapping; texture.repeat.set(14, 1); texture.colorSpace = THREE.SRGBColorSpace; texture.needsUpdate = true
-    return texture
-  }, [])
 
   useFrame((_, delta) => {
     road.distance = (road.distance + Math.min(delta, 0.05) * stage.speed * 62) % (LOOP * 4)
-    world.current.position.z = -(road.distance % LOOP)
+    world.current.position.set(-race.x, 0, -(road.distance % LOOP)) // the road moves sideways too, so our car can stay at the centre of everything
     const on = stage.lights * (1 - stage.dim * 0.45), u = ground.uniforms
-    u.distance.value = road.distance; u.flood.value = on; u.smear.value = Math.min(1, stage.speed * 1.1)
+    u.distance.value = road.distance; u.across.value = race.x; u.ahead.value = glare(); u.flood.value = on; u.smear.value = Math.min(1, stage.speed * 1.1)
     u.beam.value = THREE.MathUtils.smoothstep(stage.lights, 0.05, 0.3)
     // The circuit wakes up with the lights
     const dawn = 0.14 + on * 0.38
     for (const m of [paint.solid, paint.near, paint.far, paint.crowd, paint.sign]) m.color.setScalar(dawn)
     paint.lit.color.setScalar(0.04 + on * 0.96)
-    line.current.visible = stage.finish > 0.01
-    line.current.position.z = 2.75 + (1 - stage.finish) * 34 // rolls in and stops just ahead of the nose
   })
 
   const { middle, length, stands, bridges } = scenery
@@ -225,9 +219,6 @@ export default function Track({ mobile }: { mobile: boolean }) {
     <>
       <mesh material={sky} renderOrder={-1} frustumCulled={false}><sphereGeometry args={[230, 24, 16]} /></mesh>
       <mesh rotation-x={-Math.PI / 2} receiveShadow material={ground.material}><planeGeometry args={[120, 420]} /></mesh>
-      <group ref={line} visible={false}>
-        <mesh rotation-x={-Math.PI / 2} position={[0.5, 0.008, 0]}><planeGeometry args={[12.4, 0.9]} /><meshStandardMaterial map={checks} roughness={0.9} transparent opacity={0.7} polygonOffset polygonOffsetFactor={-2} /></mesh>
-      </group>
       <group ref={world}>
         <mesh geometry={scenery.solid} material={paint.solid} />
         <mesh geometry={scenery.lit} material={paint.lit} />

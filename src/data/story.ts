@@ -15,7 +15,6 @@ export interface Effects {
   /** Turns per second of the wheels */ spin: number
   /** How fast the track rushes past */ speed: number
   /** Darkens the car behind text */ dim: number
-  /** The finish line has reached the car */ finish: number
 }
 
 /** `at` runs from 0 (section arrives) to 1 (section starts to leave). `shift` moves the car on screen, as a share of its size: right, up. */
@@ -97,7 +96,7 @@ const all: (Story | false)[] = [
       { at: 0, position: [-3.6, 0.7, 4.6], target: [0, 0.55, 0.9], fov: 34 },
       { at: 1, position: [-4.6, 0.85, 2.4], target: [0, 0.55, 0.4], fov: 38 },
     ],
-    cues: [{ at: 0.1, over: 0.5, set: { airflow: 1, speed: 0.5, spin: 5 } }, { at: 1.2, over: 0.4, set: { airflow: 0, speed: 0, spin: 0 } }],
+    cues: [{ at: 0.1, over: 0.5, set: { airflow: 1, speed: 0.5, spin: 5 } }, { at: 1.2, over: 0.4, set: { airflow: 0 } }],
   },
   skills.length > 0 && {
     id: 'skills', kind: 'skills', nav: 'Skills', side: 'right', length: [2.8, 2.3], still: 0.8,
@@ -121,12 +120,14 @@ const all: (Story | false)[] = [
     cues: [{ at: 0.1, over: 0.5, set: { dim: 0.6 } }],
   },
   {
-    id: 'contact', kind: 'contact', nav: 'Contact', side: 'bottom', length: [1.6, 1.5], still: 1,
+    id: 'contact', kind: 'contact', nav: 'Contact', side: 'bottom', length: [2.4, 2.1], still: 1,
+    // The race does not end: the last picture is our car head-on, lights blazing, with the others chasing it.
     shots: [
       { at: 0, position: [-4.9, 1.3, 6.4], target: [0, 0.5, 0.2], fov: 32 },
-      { at: 1, position: [-4.6, 1.2, 6.6], target: [0, 0.5, 0.2], fov: 32 },
+      { at: 0.7, position: [-0.9, 1, 8.8], target: [0, 0.6, 0], fov: 32, shift: [0, 0.21], open: true },
+      { at: 1, position: [0, 0.9, 8.4], target: [0, 0.6, 0], fov: 32, shift: [0, 0.21], open: true },
     ],
-    cues: [{ at: 0.75, over: 1.1, set: { speed: 0, spin: 0, finish: 1, dim: 0 } }],
+    cues: [{ at: 0.4, over: 0.8, set: { dim: 0, speed: 1, spin: 6 } }],
   },
 ]
 
@@ -135,6 +136,16 @@ export const STORY = all.filter(s => !!s)
 /** The menu: one entry for all the projects together. */
 export const MENU = STORY.filter(s => s.kind !== 'hero' && (s.kind !== 'project' || s.lap === 1)).map(s => ({ id: s.id, kind: s.kind, label: s.kind === 'project' ? 'Projects' : s.nav }))
 export const FIRST_PROJECT = STORY.find(s => s.kind === 'project')?.id
+
+/** The other cars, in the order they queue up. Phones get the first three. The lamps are at [side, height, forwards]. */
+const VTX = { author: 'VTX', licence: 'CC BY-NC-SA 4.0', licenceUrl: 'https://creativecommons.org/licenses/by-nc-sa/4.0/' }
+export const RIVALS: { id: string; front: Vec3; rear: Vec3; title: string; url: string; author: string; licence: string; licenceUrl: string }[] = [
+  { id: 'porsche', front: [0.72, 0.66, 1.86], rear: [0.62, 0.68, -2.3], title: 'Porsche 992 GT3 R "Rexy Skeleton"', url: 'https://sketchfab.com/3d-models/porsche-992-gt3-r-rexy-skeleton-75bf8a8871c146048e5b42154e56cc8b', ...VTX },
+  { id: 'bmw', front: [0.72, 0.58, 2.2], rear: [0.68, 0.73, -2.45], title: 'BMW M4 GT3 EVO', url: 'https://sketchfab.com/3d-models/bmw-m4-gt3-evo-7ac974f8fb804547b15e437dcfbf5a21', ...VTX },
+  { id: 'mercedes', front: [0.74, 0.62, 2.1], rear: [0.68, 0.75, -2.3], title: 'Mercedes-AMG GT3 Red Bull Racing', url: 'https://sketchfab.com/3d-models/mercedes-amg-gt3-red-bull-racing-035f061cb6624effbc483d5f9b5ecaba', ...VTX },
+  { id: 'mclaren', front: [0.77, 0.56, 2.08], rear: [0.62, 0.74, -2.15], title: '2020 McLaren 720S GT3', url: 'https://sketchfab.com/3d-models/2020-mclaren-720s-gt3-c368cc22dcb8480e9e942e57fb63c635', author: 'Dave Love SketchFab', licence: 'CC BY 4.0', licenceUrl: 'https://creativecommons.org/licenses/by/4.0/' },
+  { id: 'mustang', front: [0.68, 0.7, 2.25], rear: [0.6, 0.78, -2.5], title: 'Ford Mustang GT3', url: 'https://sketchfab.com/3d-models/ford-mustang-gt3-78c40bf430c94e588136b1412247bcbb', ...VTX },
+]
 
 export const CREDIT = {
   title: 'Ferrari 296 GT3 Verstappen.com Racing', author: 'VTX',

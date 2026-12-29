@@ -8,7 +8,8 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "publish-site": "bash scripts/publish.sh",
-    "model": "node scripts/prepare-model.mjs"
+    "model": "node scripts/prepare-model.mjs",
+    "rivals": "node scripts/prepare-rivals.mjs"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^6.0.1",

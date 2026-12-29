@@ -2,6 +2,19 @@ import type { Object3D } from 'three'
 
 const URL = `${import.meta.env.BASE_URL}models/car.glb`
 
+const read = async (data: ArrayBuffer) => {
+  const [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([import('three/addons/loaders/GLTFLoader.js'), import('three/addons/libs/meshopt_decoder.module.js')])
+  return (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(data, '')).scene
+}
+
+/** One of the other cars. Without it the race simply has one car less. */
+export async function loadRival(id: string): Promise<Object3D | null> {
+  try {
+    const response = await fetch(`${import.meta.env.BASE_URL}models/rivals/${id}.glb`)
+    return response.ok ? await read(await response.arrayBuffer()) : null
+  } catch { return null }
+}
+
 /** Downloads the car while reporting real progress from 0 to 1. Gives null if there is no usable model. */
 export async function loadModel(onProgress: (share: number) => void): Promise<Object3D | null> {
   try {
@@ -15,8 +28,7 @@ export async function loadModel(onProgress: (share: number) => void): Promise<Ob
     }
     const data = await new Blob(chunks).arrayBuffer()
     if (new TextDecoder().decode(data.slice(0, 4)) !== 'glTF') return null // some servers send a web page for missing files
-    const [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([import('three/addons/loaders/GLTFLoader.js'), import('three/addons/libs/meshopt_decoder.module.js')])
-    return (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(data, '')).scene
+    return await read(data)
   } catch (error) {
     console.warn('The car model could not be loaded, so a simple one is shown.', error)
     return null

@@ -1,6 +1,7 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import * as THREE from 'three'
+import { drive, race } from '../../lib/race'
 import { scene as link, stage } from '../../lib/stage'
 import Airflow from './Airflow'
 import CameraRig from './CameraRig'
@@ -8,7 +9,18 @@ import Car from './Car'
 import Effects from './Effects'
 import Headlights from './Headlights'
 import Lights from './Lights'
+import Rivals from './Rivals'
 import Track from './Track'
+
+/** Turns our car, with its beams and air, into a lane change. */
+function Steered({ children }: { children: ReactNode }) {
+  const group = useRef<THREE.Group>(null!)
+  useFrame(() => { group.current.rotation.set(0, race.yaw, race.yaw * 0.22) })
+  return <group ref={group}>{children}</group>
+}
+
+/** Moves the race on, before anything else looks at where the cars are. */
+function Race() { useFrame((_, delta) => drive(delta)); return null }
 
 /** Draws a frame only when scrolling changed something or a part is still moving, to save battery. */
 function DrawWhenNeeded({ onReady }: { onReady: () => void }) {
@@ -71,11 +83,11 @@ export default function Scene({ model, mobile, still, onReady }: { model: THREE.
       <color attach="background" args={['#07080b']} />
       <fog attach="fog" args={['#0c0f15', 20, 150]} />
       <KeepPace start={dpr} />
+      <Race />
       <CameraRig />
       <Lights mobile={mobile} />
-      <Car model={model} />
-      <Headlights />
-      <Airflow mobile={mobile} />
+      <Steered><Car model={model} /><Headlights /><Airflow mobile={mobile} /></Steered>
+      <Rivals mobile={mobile} />
       <Track mobile={mobile} />
       {!mobile && <Effects />}
       <DrawWhenNeeded onReady={onReady} key={String(still)} />

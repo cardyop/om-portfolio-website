@@ -1,7 +1,7 @@
 import gsap from 'gsap'
 import { STORY, type Effects } from '../data/story'
 
-const OFF: Effects = { lights: 0, airflow: 0, cover: 0, engine: 0, spin: 0, speed: 0, dim: 0, finish: 0 }
+const OFF: Effects = { lights: 0, airflow: 0, cover: 0, engine: 0, spin: 0, speed: 0, dim: 0 }
 
 /** The live state of the 3D stage. The scroll timeline writes it and the scene reads it on every frame. */
 export const stage = {
@@ -10,6 +10,9 @@ export const stage = {
   ...OFF,
 }
 type Stage = typeof stage
+
+/** Looking straight into the headlights, their light on the road is turned down so the words on top stay readable. */
+export const glare = () => 1 - 0.78 * Math.min(1, Math.max(0, (stage.pz - 5.5) / 2.5)) * Math.min(1, Math.max(0, (4.5 - Math.abs(stage.px)) / 2))
 
 /** The scene draws only when something changes. It sets this so the timeline can ask for a new frame. */
 export const scene = { redraw: () => {} }

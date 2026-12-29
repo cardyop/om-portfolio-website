@@ -23,10 +23,10 @@ After changing your name or role, retake the picture shown when the site is shar
 |---|---|
 | Start | Headlights, then the floodlights, reveal the car on a Monza-style straight at night |
 | About | The car pulls away and the camera moves along its side |
-| Skills | The car stops, the engine cover lifts and the skills appear in groups |
+| Skills | The engine cover lifts while the car keeps racing and the skills appear in groups |
 | Projects | One lap each: the car drives straight on, each project has its own camera angle, and the camera swings around the car in between |
 | Experience | A sideways timeline |
-| Contact | The car stops at the finish line |
+| Contact | The race goes on: the car head-on, lights blazing, with the others chasing it |
 
 "View my work" and "Projects" jump straight there, without playing the animation.
 
@@ -45,7 +45,11 @@ The scene draws as fast as the screen refreshes (60, 120 or more times a second)
 
 The first version, about the Ferrari F2008, is the first commit in this folder's Git history.
 
-## The car and its licence
+## The race
+
+Five other GT3 cars share the track. The main car is slightly faster and changes lanes to pass them; `src/lib/race.ts` holds the speeds, the gaps and who drives in which lane. They download after the main car, and phones get three of them. `npm run rivals` makes their files in `public/models/rivals` from the originals in Downloads.
+
+## The cars and their licences
 
 "Ferrari 296 GT3 Verstappen.com Racing" by VTX, [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/): https://sketchfab.com/3d-models/ferrari-296-gt3-verstappencom-racing-185d2643d08d4a49b07591febefc80fc
 
@@ -54,5 +58,7 @@ The first version, about the Ferrari F2008, is the first commit in this folder's
 - The changed model (`public/models/car.glb`: simplified and split into parts) is shared under the same licence.
 
 - The car carries the logos of Ferrari, Red Bull and other companies. The licence covers the model, not those trademarks.
+
+- The other cars: Porsche, BMW, Mercedes-AMG and Mustang by VTX (CC BY-NC-SA 4.0), McLaren by Dave Love SketchFab (CC BY 4.0). Links are in the footer and in `src/data/story.ts`, and have to stay. All were simplified.
 
 The engine is an illustration made from simple shapes.

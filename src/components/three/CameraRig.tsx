@@ -1,6 +1,7 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { useMemo } from 'react'
 import * as THREE from 'three'
+import { race } from '../../lib/race'
 import { stage } from '../../lib/stage'
 
 /** Moves the camera to where the scroll timeline says, and keeps the car clear of the text. */
@@ -10,14 +11,15 @@ export default function CameraRig() {
 
   useFrame(() => {
     const aspect = size.width / size.height
-    target.set(stage.tx, stage.ty, stage.tz)
-    offset.set(stage.px, stage.py, stage.pz).sub(target)
+    const late = race.cameraX - race.x // still on its way to our lane
+    target.set(stage.tx + late, stage.ty, stage.tz)
+    offset.set(stage.px + late, stage.py, stage.pz).sub(target)
     // Tall screens step back so the car still fits, except up close, where a wider lens does the job.
     const narrow = Math.max(1, 1.45 / aspect), close = offset.length() < 1.6
     offset.multiplyScalar(close ? 1 : 1 + (narrow - 1) * 0.62)
     camera.position.copy(target).add(offset)
     camera.position.y = Math.max(0.12, camera.position.y)
-    camera.position.x = THREE.MathUtils.clamp(camera.position.x, -11.8, 12.2) // stays between the barriers
+    camera.position.x = THREE.MathUtils.clamp(camera.position.x, -11.8 - race.x, 12.2 - race.x) // stays between the barriers
     const wanted = offset.length(), room = Math.max(1, wanted / camera.position.distanceTo(target)) // a barrier in the way: a wider lens instead
     camera.lookAt(target)
     camera.rotateZ(THREE.MathUtils.degToRad(stage.roll))
