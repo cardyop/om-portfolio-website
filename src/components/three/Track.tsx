@@ -62,7 +62,7 @@ const fence = () => {
 const sign = () => canvas(1024, 128, c => {
   c.fillStyle = '#0c0e14'; c.fillRect(0, 0, 1024, 128)
   ;['#1d7a44', '#d8d4cc', '#b5241b'].forEach((colour, i) => { c.fillStyle = colour; c.fillRect(0, 104 + i * 8, 1024, 8) })
-  c.fillStyle = '#f3eee7'; c.font = '800 78px "Archivo Variable", system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('M O N Z A', 512, 54)
+  c.fillStyle = '#f3eee7'; c.font = '800 66px "Archivo Variable", system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('6 HOURS OF MONZA', 512, 54)
 })
 
 /** Everything solid along the track, joined into one object with its shading already painted in. */
@@ -128,9 +128,10 @@ function build() {
 }
 
 /** Asphalt, kerbs and grass, painted by the graphics chip, with the light of the headlights and masts on top. */
-function groundMaterial() {
+function groundMaterial(lite: boolean) {
   const uniforms = { distance: { value: 0 }, across: { value: 0 }, ahead: { value: 1 }, beam: { value: 0 }, flood: { value: 0 }, smear: { value: 0 } }
   const material = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.92, metalness: 0, envMapIntensity: 0.12 })
+  if (lite) material.defines = { ...material.defines, LITE: 1 }
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, uniforms)
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGround;')
@@ -147,13 +148,21 @@ function groundMaterial() {
       .replace('#include <color_fragment>', `#include <color_fragment>
       float gx = vGround.x + across, gz = mod(vGround.z + distance, ${LOOP * 4}.0), e = max(fwidth(gx), 0.012), ez = fwidth(vGround.z);
       float close = 1.0 - smoothstep(0.02, 0.16, max(ez, fwidth(gx)));
+      #ifdef LITE
+      float grain = 0.5, streaks = 0.5, patches = noise(vec2(gx * 0.7, gz * 0.09));
+      #else
       float grain = mix(0.5, noise(vec2(gx * 46.0, gz * 46.0)), close * (1.0 - smear));
       float patches = noise(vec2(gx * 0.7, gz * 0.09)), streaks = noise(vec2(gx * 7.0, gz * 0.05));
+      #endif
       vec3 asphalt = vec3(0.052, 0.054, 0.06) * (0.62 + 0.5 * grain + 0.35 * patches + 0.2 * mix(0.5, streaks, 0.25 + 0.75 * smear));
       // Rubber laid down by the cars, along the line they all take
       asphalt *= 1.0 - 0.34 * (exp(-pow((gx - 0.84) / 0.3, 2.0)) + exp(-pow((gx + 0.84) / 0.3, 2.0)));
       float seam = band(abs(gx - 3.4), 0.0, 0.018, e); asphalt *= 1.0 - 0.4 * seam;
+      #ifdef LITE
+      vec3 grass = vec3(0.014, 0.03, 0.012) * (0.55 + noise(vec2(gx * 3.0, gz * 0.3)));
+      #else
       vec3 grass = vec3(0.014, 0.03, 0.012) * (0.5 + 0.7 * noise(vec2(gx * 9.0, gz * mix(9.0, 0.5, smear))) + 0.5 * noise(vec2(gx * 0.8, gz * 0.2)));
+      #endif
       vec3 ground = mix(grass, asphalt, band(gx, -6.0, 7.0, e));
       float stripe = smoothstep(-0.5, 0.5, (abs(fract(gz / 3.0) - 0.5) - 0.25) * 3.0 / max(ez, 0.02));
       stripe = mix(stripe, 0.5, clamp(smear * 0.45 + smoothstep(0.8, 2.6, ez), 0.0, 1.0));
@@ -180,7 +189,7 @@ function groundMaterial() {
 
 export default function Track({ mobile }: { mobile: boolean }) {
   const world = useRef<THREE.Group>(null!)
-  const ground = useMemo(groundMaterial, []), scenery = useMemo(build, [])
+  const ground = useMemo(() => groundMaterial(mobile), [mobile]), scenery = useMemo(build, [])
   const paint = useMemo(() => {
     const repeat = (texture: THREE.Texture, x: number, y = 1) => { texture.repeat.set(x, y); return texture }
     const { length } = scenery

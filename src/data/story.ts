@@ -150,14 +150,20 @@ export const STORY = all.filter(s => !!s)
 export const MENU = STORY.filter(s => s.kind !== 'hero' && (s.kind !== 'project' || s.lap === 1)).map(s => ({ id: s.id, kind: s.kind, label: s.kind === 'project' ? 'Projects' : s.nav }))
 export const FIRST_PROJECT = STORY.find(s => s.kind === 'project')?.id
 
-/** The other cars, in the order they queue up. Phones get the first three. The lamps are at [side, height, forwards]. */
+const LOVE = { author: 'Dave Love SketchFab', licence: 'CC BY 4.0', licenceUrl: 'https://creativecommons.org/licenses/by/4.0/' }
 const VTX = { author: 'VTX', licence: 'CC BY-NC-SA 4.0', licenceUrl: 'https://creativecommons.org/licenses/by-nc-sa/4.0/' }
-export const RIVALS: { id: string; front: Vec3; rear: Vec3; title: string; url: string; author: string; licence: string; licenceUrl: string }[] = [
-  { id: 'porsche', front: [0.72, 0.66, 1.86], rear: [0.62, 0.68, -2.3], title: 'Porsche 992 GT3 R "Rexy Skeleton"', url: 'https://sketchfab.com/3d-models/porsche-992-gt3-r-rexy-skeleton-75bf8a8871c146048e5b42154e56cc8b', ...VTX },
-  { id: 'bmw', front: [0.72, 0.58, 2.2], rear: [0.68, 0.73, -2.45], title: 'BMW M4 GT3 EVO', url: 'https://sketchfab.com/3d-models/bmw-m4-gt3-evo-7ac974f8fb804547b15e437dcfbf5a21', ...VTX },
-  { id: 'mercedes', front: [0.74, 0.62, 2.1], rear: [0.68, 0.75, -2.3], title: 'Mercedes-AMG GT3 Red Bull Racing', url: 'https://sketchfab.com/3d-models/mercedes-amg-gt3-red-bull-racing-035f061cb6624effbc483d5f9b5ecaba', ...VTX },
-  { id: 'mclaren', front: [0.77, 0.56, 2.08], rear: [0.62, 0.74, -2.15], title: '2020 McLaren 720S GT3', url: 'https://sketchfab.com/3d-models/2020-mclaren-720s-gt3-c368cc22dcb8480e9e942e57fb63c635', author: 'Dave Love SketchFab', licence: 'CC BY 4.0', licenceUrl: 'https://creativecommons.org/licenses/by/4.0/' },
-  { id: 'mustang', front: [0.68, 0.7, 2.25], rear: [0.6, 0.78, -2.5], title: 'Ford Mustang GT3', url: 'https://sketchfab.com/3d-models/ford-mustang-gt3-78c40bf430c94e588136b1412247bcbb', ...VTX },
+/** The other cars. GT3 cars are passed, hypercars come past. Phones get the first three of each kind. The lamps are at [side, height, forwards]. */
+export const RIVALS: { id: string; kind: 'gt' | 'hyper'; front: Vec3; rear: Vec3; title: string; url: string; author: string; licence: string; licenceUrl: string }[] = [
+  { id: 'porsche', kind: 'gt', front: [0.72, 0.66, 1.86], rear: [0.62, 0.68, -2.3], title: 'Porsche 992 GT3 R "Rexy Skeleton"', url: 'https://sketchfab.com/3d-models/porsche-992-gt3-r-rexy-skeleton-75bf8a8871c146048e5b42154e56cc8b', ...VTX },
+  { id: 'bmw', kind: 'gt', front: [0.72, 0.58, 2.2], rear: [0.68, 0.73, -2.45], title: 'BMW M4 GT3 EVO', url: 'https://sketchfab.com/3d-models/bmw-m4-gt3-evo-7ac974f8fb804547b15e437dcfbf5a21', ...VTX },
+  { id: 'mercedes', kind: 'gt', front: [0.74, 0.62, 2.1], rear: [0.68, 0.75, -2.3], title: 'Mercedes-AMG GT3 Red Bull Racing', url: 'https://sketchfab.com/3d-models/mercedes-amg-gt3-red-bull-racing-035f061cb6624effbc483d5f9b5ecaba', ...VTX },
+  { id: 'mclaren', kind: 'gt', front: [0.77, 0.56, 2.08], rear: [0.62, 0.74, -2.15], title: '2020 McLaren 720S GT3', url: 'https://sketchfab.com/3d-models/2020-mclaren-720s-gt3-c368cc22dcb8480e9e942e57fb63c635', ...LOVE },
+  { id: 'mustang', kind: 'gt', front: [0.68, 0.7, 2.25], rear: [0.6, 0.78, -2.5], title: 'Ford Mustang GT3', url: 'https://sketchfab.com/3d-models/ford-mustang-gt3-78c40bf430c94e588136b1412247bcbb', ...VTX },
+  { id: 'ferrari499p', kind: 'hyper', front: [0.82, 0.62, 2.05], rear: [0.92, 1.05, -2.56], title: '2024 Ferrari 499P', url: 'https://sketchfab.com/3d-models/2024-ferrari-499p-bed18b70ae904a3792a316d9327d5942', ...LOVE },
+  { id: 'porsche963', kind: 'hyper', front: [0.78, 0.55, 2.35], rear: [0.75, 0.62, -2.36], title: '2023 Porsche 963 LMDh Racecar No.5', url: 'https://sketchfab.com/3d-models/2023-porsche-963-lmdh-racecar-no5-0b46fea1c4484a0c887bd0b9aac86f5d', ...VTX, author: 'Ddiaz Design' },
+  { id: 'cadillac', kind: 'hyper', front: [0.78, 0.45, 2.4], rear: [0.88, 0.92, -2.5], title: '2023 Cadillac V-Series.R', url: 'https://sketchfab.com/3d-models/2023-cadillac-v-seriesr-61280bb015234d46ae04e601de94ca0f', ...LOVE },
+  { id: 'alpine', kind: 'hyper', front: [0.75, 0.52, 2.4], rear: [0.72, 0.75, -2.45], title: '2024 Alpine Racing A424', url: 'https://sketchfab.com/3d-models/2024-alpine-racing-a424-a9e29a73196244979cce065fe25f9589', ...LOVE },
+  { id: 'bmwhybrid', kind: 'hyper', front: [0.76, 0.55, 2.3], rear: [0.88, 0.9, -2.5], title: '2023 bmw m hybrid v8', url: 'https://sketchfab.com/3d-models/2023-bmw-m-hybrid-v8-e60625e46ed5426f86085b998918ad8c', ...LOVE, author: 'amogusstrikesback2' },
 ]
 
 export const CREDIT = {

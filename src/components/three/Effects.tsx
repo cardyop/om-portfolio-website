@@ -4,6 +4,7 @@ import { Effect, EffectAttribute } from 'postprocessing'
 import { useMemo } from 'react'
 import * as THREE from 'three'
 import { PACE, race } from '../../lib/race'
+import { quality } from '../../lib/quality'
 import { stage } from '../../lib/stage'
 
 /**
@@ -50,7 +51,7 @@ export default function Effects() {
     screen.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     (get('toWorld').value as THREE.Matrix4).copy(screen).invert()
     // Away from the camera, so the point never ends up behind it
-    get('travel').value = (stage.speed * PACE / 60) * 0.5 * (camera.matrixWorld.elements[10] > 0 ? -1 : 1)
+    get('travel').value = quality.level ? 0 : (stage.speed * PACE / 60) * 0.5 * (camera.matrixWorld.elements[10] > 0 ? -1 : 1)
     get('across').value = race.x
   })
   return (

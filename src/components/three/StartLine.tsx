@@ -31,17 +31,21 @@ export default function StartLine() {
     // One after the other they come on, then all go out at once.
     const lit = stage.start > 5.5 ? 0 : stage.start
     lamps.forEach((m, i) => { const on = lit >= i + 0.9 ? 1 : 0; m.color.setRGB(0.03 + on * 5, 0.004 + on * 0.1, 0.004 + on * 0.05) })
-    glow.current.intensity = Math.floor(lit + 0.1) * 26
+    glow.current.intensity = group.current.visible ? Math.floor(lit + 0.1) * 26 : 0
+    glow.current.position.set(-race.x, 4.6, 11.4 - gone.current)
   })
 
   return (
+    <>
     <group ref={group}>
       <mesh geometry={paint}><meshBasicMaterial color="#6d6f73" polygonOffset polygonOffsetFactor={-3} polygonOffsetUnits={-3} /></mesh>
       <group position={[0, 0, 13]}>
         <mesh geometry={frame}><meshStandardMaterial color="#0e0f12" roughness={0.6} metalness={0.3} /></mesh>
         {LAMPS.map((n, i) => <mesh key={n} geometry={lamp} material={lamps[LAMPS.length - 1 - i]} position={[n * 0.95, 0, 0]} />)}
-        <pointLight ref={glow} position={[0, 4.6, -1.6]} color="#ff1a10" distance={34} decay={1.6} intensity={0} />
       </group>
     </group>
+    {/* Outside the group, because a light that disappears makes the graphics chip prepare every surface again */}
+    <pointLight ref={glow} color="#ff1a10" distance={34} decay={1.6} intensity={0} />
+    </>
   )
 }

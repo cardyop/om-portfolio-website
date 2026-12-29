@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type ElementType, type HTMLAttributes } from 'react'
+import { isWeak } from '../../lib/quality'
 
 /** Only Chromium browsers can bend what is behind an element. The others get the same glass without the bending. */
 const CAN_BEND = typeof navigator !== 'undefined' && 'userAgentData' in navigator
@@ -34,7 +35,7 @@ export default function Glass({ as, bend = true, className = '', style, children
   const [map, setMap] = useState<{ url: string; width: number; height: number } | null>(null)
 
   useEffect(() => {
-    if (!bend || !CAN_BEND || !matchMedia('(min-width: 768px) and (min-height: 481px)').matches) return
+    if (!bend || !CAN_BEND || !matchMedia('(min-width: 768px) and (min-height: 481px)').matches || isWeak()) return
     let timer = 0
     const measure = () => {
       const node = element.current

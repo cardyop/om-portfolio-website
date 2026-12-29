@@ -32,7 +32,9 @@ After changing your name or role, retake the picture shown when the site is shar
 
 ## Speed
 
-The scene draws as fast as the screen refreshes (60, 120 or more times a second), only while something moves. If a computer cannot keep up, the 3D picture gets slightly less sharp by itself; text never does.
+The scene draws as fast as the screen refreshes (60, 120 or more times a second), only while something moves. If a computer cannot keep up, the 3D picture gets slightly less sharp by itself, and then there are fewer cars; text never changes.
+
+Phones, tablets and computers with 4 GB of memory or 4 cores get a light version: cars with about a quarter of the detail, six other cars instead of ten, plain ground, no motion blur, and tinted glass instead of blurred glass. See `src/lib/quality.ts`.
 
 ## Files
 
@@ -47,7 +49,9 @@ The first version, about the Ferrari F2008, is the first commit in this folder's
 
 ## The race
 
-Five other GT3 cars share the track. The main car is slightly faster and tucks in behind each of them, pulls out late and passes door to door, sometimes between two at once. `src/lib/race.ts` holds the fights, the speeds and the lanes, `StartLine.tsx` the grid and red lights, `Heat.tsx` the smoke, sparks and flames, and `Effects.tsx` the motion blur (not on phones). They download after the main car, and phones get three of them. `npm run rivals` makes their files in `public/models/rivals` from the originals in Downloads.
+Two classes, as in endurance racing. Our car hunts down GT3 cars: it tucks in behind, pulls out late and passes door to door, sometimes between two at once. Hypercars come from behind, much faster, and thread through everybody. There are ten other cars, but never more than five on the road at once, ours included, and four on phones. `src/lib/race.ts` holds the plan, the speeds and the lanes, `StartLine.tsx` the grid and red lights, `Heat.tsx` the smoke, sparks and flames, and `Effects.tsx` the motion blur.
+
+`npm run rivals` makes the files in `public/models/rivals` from the originals in Downloads, and a lighter one of each in `lite`. `npm run model -- --lite` makes the lighter main car.
 
 ## The cars and their licences
 
@@ -59,6 +63,6 @@ Five other GT3 cars share the track. The main car is slightly faster and tucks i
 
 - The car carries the logos of Ferrari, Red Bull and other companies. The licence covers the model, not those trademarks.
 
-- The other cars: Porsche, BMW, Mercedes-AMG and Mustang by VTX (CC BY-NC-SA 4.0), McLaren by Dave Love SketchFab (CC BY 4.0). Links are in the footer and in `src/data/story.ts`, and have to stay. All were simplified.
+- The other cars: Porsche, BMW, Mercedes-AMG and Mustang GT3 by VTX, Porsche 963 by Ddiaz Design (CC BY-NC-SA 4.0); McLaren, Ferrari 499P, Cadillac and Alpine by Dave Love SketchFab, BMW M Hybrid by amogusstrikesback2 (CC BY 4.0). Links are in the footer and in `src/data/story.ts`, and have to stay. All were simplified.
 
 The engine is an illustration made from simple shapes.

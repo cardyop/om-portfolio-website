@@ -7,6 +7,7 @@ import { FIRST_PROJECT, STORY } from './data/story'
 import { useIsMobile, useReducedMotion } from './hooks/useReducedMotion'
 import { useScrollProgress } from './hooks/useScrollProgress'
 import { loadModel } from './lib/loadModel'
+import { isWeak } from './lib/quality'
 
 const Scene = lazy(() => import('./components/three/Scene'))
 
@@ -20,6 +21,8 @@ class WithoutScene extends Component<{ children: ReactNode; onFail: () => void }
 
 export default function App() {
   const mobile = useIsMobile(), reduced = useReducedMotion()
+  const [weak] = useState(isWeak), lite = mobile || weak, [start] = useState(lite) // the car keeps its first version when the window changes size
+  useEffect(() => { document.documentElement.classList.toggle('lite', lite) }, [lite])
   const [progress, setProgress] = useState(0)
   const [model, setModel] = useState<Object3D | null | undefined>(undefined) // undefined while loading, null if there is none
   const [ready, setReady] = useState(false)
@@ -29,9 +32,9 @@ export default function App() {
   // The words are on screen first. The car downloads behind them and fades in.
   useEffect(() => {
     let current = true
-    loadModel(share => { if (current) setProgress(share * 0.95) }).then(m => { if (current) setModel(m) })
+    loadModel(start, share => { if (current) setProgress(share * 0.95) }).then(m => { if (current) setModel(m) })
     return () => { current = false }
-  }, [])
+  }, [start])
 
   return (
     <>
@@ -39,7 +42,7 @@ export default function App() {
       <Navbar active={active} goTo={goTo} />
       <div aria-hidden className={`fixed inset-0 transition-opacity duration-1000 ${ready ? '' : 'opacity-0'}`}>
         <div id="stage" className="h-full">
-          {model !== undefined && <WithoutScene onFail={finish}><Suspense fallback={null}><Scene key={String(mobile)} model={model} mobile={mobile} still={reduced} onReady={finish} /></Suspense></WithoutScene>}
+          {model !== undefined && <WithoutScene onFail={finish}><Suspense fallback={null}><Scene key={String(lite)} model={model} mobile={lite} still={reduced} onReady={finish} /></Suspense></WithoutScene>}
         </div>
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-3/4 transition-opacity duration-500 md:h-1/2" style={{ opacity: STORY[active].kind === 'hero' || STORY[active].kind === 'experience' ? 1 : 0 }}><div id="shade" className="h-full bg-gradient-to-t from-night via-night/60 via-60% to-transparent" /></div>
       </div>

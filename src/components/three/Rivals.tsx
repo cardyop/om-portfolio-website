@@ -3,13 +3,14 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { RIVALS } from '../../data/story'
 import { loadRival } from '../../lib/loadModel'
-import { race, rival, setQueue } from '../../lib/race'
+import { quality } from '../../lib/quality'
+import { gtPlace, hyperPlace, race, setPlan } from '../../lib/race'
 import { stage } from '../../lib/stage'
 import { warm } from '../../lib/warm'
 import { beamGeometry, beamMaterial } from './Headlights'
 
 const WHEELS = ['wheelFL', 'wheelFR', 'wheelRL', 'wheelRR']
-interface Entry { group: THREE.Group; wheels: THREE.Object3D[]; pushed: number }
+interface Entry { group: THREE.Group; beam?: THREE.Mesh; wheels: THREE.Object3D[]; pushed: number }
 
 /** What each car does to the road: a shadow underneath, its headlights ahead and a red glow behind. */
 function roadLight() {
@@ -36,10 +37,10 @@ function lampStars(count: number) {
   geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage))
   geometry.setAttribute('facing', new THREE.BufferAttribute(Float32Array.from({ length: n }, (_, i) => (i % 4 < 2 ? 1 : -1)), 1))
   const material = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { on: { value: 0 }, tall: { value: 800 } },
-    vertexShader: `attribute float facing; uniform float tall; varying float vShow; varying float vFacing;
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { on: { value: 0 }, tall: { value: 800 }, edge: { value: 52 } },
+    vertexShader: `attribute float facing; uniform float tall; uniform float edge; varying float vShow; varying float vFacing;
       void main() { vec4 p = modelViewMatrix * vec4(position, 1.0); vec3 to = normalize(cameraPosition - position); vFacing = facing;
-        vShow = smoothstep(0.1, 0.8, to.z * facing) * exp(p.z / 90.0); gl_Position = projectionMatrix * p;
+        vShow = smoothstep(0.1, 0.8, to.z * facing) * exp(p.z / 90.0) * (1.0 - smoothstep(edge * 0.72, edge, abs(position.z))); gl_Position = projectionMatrix * p;
         gl_PointSize = min(tall * 0.5, (facing > 0.0 ? 0.95 : 0.6) * projectionMatrix[1][1] * tall * 0.5 / max(-p.z, 0.1)); }`,
     fragmentShader: `uniform float on; varying float vShow; varying float vFacing;
       void main() { float d = length(gl_PointCoord - 0.5) * 2.0, soft = pow(max(0.0, 1.0 - d), 3.0), core = smoothstep(0.2, 0.0, d);
@@ -49,17 +50,25 @@ function lampStars(count: number) {
   return { geometry, material }
 }
 
-/** The other cars in the race. They load after the main car, one at a time, and share their shapes and pictures. */
-export default function Rivals({ mobile }: { mobile: boolean }) {
-  const { gl, scene, camera, invalidate } = useThree(), names = useMemo(() => (mobile ? RIVALS.slice(0, 3) : RIVALS), [mobile]), count = useMemo(() => setQueue(mobile), [mobile])
+const load = { gt: RIVALS.filter(r => r.kind === 'gt'), hyper: RIVALS.filter(r => r.kind === 'hyper') }
+
+/** The other cars. They load after the main car, one at a time, and only the few near us are ever drawn. */
+export default function Rivals({ lite }: { lite: boolean }) {
+  const { gl, scene, camera, invalidate } = useThree()
+  const list = useMemo(() => {
+    const gts = load.gt.slice(0, setPlan(lite)).map((car, n) => ({ ...car, n })), hypers = load.hyper.slice(0, lite ? 3 : 5).map((car, n) => ({ ...car, n }))
+    return { all: [...gts, ...hypers], order: gts.flatMap((_, n) => [n, gts.length + n]).filter(k => k < gts.length + hypers.length), hypers: hypers.length }
+  }, [lite])
   const root = useRef<THREE.Group>(null!), stars = useRef<THREE.Points>(null!), entries = useRef<(Entry | undefined)[]>([]), [paints] = useState<THREE.MeshStandardMaterial[]>(() => [])
-  const kit = useMemo(() => ({ road: roadLight(), stars: lampStars(count), beam: { geometry: beamGeometry(), material: beamMaterial() } }), [count])
+  const kit = useMemo(() => ({ road: roadLight(), stars: lampStars(list.all.length), beam: { geometry: beamGeometry(), material: beamMaterial() } }), [list])
 
   useEffect(() => {
     let current = true
+    const pause = (time: number) => new Promise(r => setTimeout(r, time))
     ;(async () => {
-      for (const [i, { id }] of names.entries()) {
-        const model = await loadRival(id)
+      await pause(lite ? 1200 : 200) // the page itself comes first
+      for (const [turn, k] of list.order.entries()) {
+        const model = await loadRival(list.all[k].id, lite)
         if (!current) return
         if (!model) continue
         model.traverse(o => {
@@ -68,45 +77,51 @@ export default function Rivals({ mobile }: { mobile: boolean }) {
           if (paints.includes(m)) return
           if (m.name === 'lampF') m.emissive.set('#dfeaff')
           else if (m.name === 'lampR') m.emissive.set('#ff1a0c')
-          else { m.emissive.set('#ffffff'); m.emissiveMap = m.map; if (m.map) { m.map.anisotropy = 4; gl.initTexture(m.map) } }
+          else { m.emissive.set('#ffffff'); m.emissiveMap = m.map; if (m.map) { m.map.anisotropy = lite ? 2 : 4; gl.initTexture(m.map) } }
           m.emissiveIntensity = 0; paints.push(m)
         })
-        for (let slot = i; slot < count; slot += names.length) {
-          const group = new THREE.Group(), car = slot === i ? model : model.clone()
-          group.add(car, new THREE.Mesh(kit.road.geometry, kit.road.material))
-          if (!mobile) group.add(new THREE.Mesh(kit.beam.geometry, kit.beam.material))
-          entries.current[slot] = { group, wheels: WHEELS.map(name => car.getObjectByName(name)).filter(o => !!o), pushed: 0 }
-          root.current.add(group)
-        }
-        warm(gl, scene, camera, mobile); invalidate()
-        await new Promise(r => setTimeout(r, 120)) // lets the page breathe between two cars
+        const group = new THREE.Group(), beam = lite ? undefined : new THREE.Mesh(kit.beam.geometry, kit.beam.material)
+        group.add(model, new THREE.Mesh(kit.road.geometry, kit.road.material)); if (beam) group.add(beam)
+        group.visible = false
+        entries.current[k] = { group, beam, wheels: WHEELS.map(name => model.getObjectByName(name)).filter(o => !!o), pushed: 0 }
+        root.current.add(group)
+        if (turn < 2) warm(gl, scene, camera, lite) // the later ones are made of the same materials
+        invalidate()
+        await pause(lite ? 500 : 150) // lets the page breathe between two cars
       }
     })()
     const holder = root.current
     return () => { current = false; entries.current = []; paints.length = 0; holder.clear() }
-  }, [names, count, mobile, gl, scene, camera, invalidate, kit, paints])
+  }, [list, lite, gl, scene, camera, invalidate, kit, paints])
 
   useFrame(({ size, viewport }, delta) => {
     const step = Math.min(delta, 0.05), on = THREE.MathUtils.smoothstep(stage.lights, 0.05, 0.3), at = kit.stars.geometry.attributes.position as THREE.BufferAttribute
-    const eye = { x: camera.position.x + race.x, z: camera.position.z }
+    const eye = { x: camera.position.x + race.x, z: camera.position.z }, reach = quality.level ? 34 : undefined
     root.current.visible = stars.current.visible = stage.pack > 0.02 // alone on the grid until the race is on
-    entries.current.forEach((entry, i) => {
-      if (!entry) return
-      const { ahead, side, x } = rival(i)
+    // Never more than five cars with ours, or four on phones: the furthest ones wait.
+    const places = list.all.map(car => (car.kind === 'gt' ? gtPlace(car.n, reach) : hyperPlace(car.n, list.hypers, reach)))
+    places.filter(p => p.shown).sort((a, b) => Math.abs(a.ahead) - Math.abs(b.ahead)).slice(lite || quality.level ? 3 : 4).forEach(p => { p.shown = false })
+    list.all.forEach((car, i) => {
+      const entry = entries.current[i]
+      if (!entry) { for (let n = 0; n < 4; n++) at.setXYZ(i * 4 + n, 0, -99, 0); return }
+      const { ahead, side, x, yaw, shown } = places[i], was = entry.group.visible
+      entry.group.visible = shown
+      if (entry.beam) entry.beam.visible = !quality.level
+      if (!shown) { for (let n = 0; n < 4; n++) at.setXYZ(i * 4 + n, 0, -99, 0); return }
       // Nobody drives through the camera: a car about to do that moves over, away from us.
-      const reach = eye.x * side - x * side, blocked = Math.abs(ahead - eye.z) < 9 && reach > -2.2 && reach < 1.9 && camera.position.y < 3
-      const push = blocked ? Math.min(3.8, reach + 2.3) : 0
-      entry.pushed += (push - entry.pushed) * (stage.speed > 0.01 ? 1 - Math.exp(-step * 3.5) : 1)
+      const near = eye.x * side - x * side, blocked = Math.abs(ahead - eye.z) < 9 && near > -2.2 && near < 1.9 && camera.position.y < 3
+      const push = blocked ? Math.min(3.8, near + 2.3) : 0
+      entry.pushed += (push - entry.pushed) * (stage.speed > 0.01 && was ? 1 - Math.exp(-step * (car.kind === 'gt' ? 3.5 : 6)) : 1)
       entry.group.position.set(x + entry.pushed * side - race.x, 0, ahead)
-      entry.group.rotation.y = Math.cos(race.progress * 0.09 + i * 2.3) * 0.006
+      entry.group.rotation.y = yaw
       for (const wheel of entry.wheels) wheel.rotation.x += step * stage.spin * Math.PI * 1.9
-      const { front, rear } = RIVALS[i % names.length], g = entry.group.position
-      for (const [n, lamp] of [front, front, rear, rear].entries()) at.setXYZ(i * 4 + n, g.x + (n % 2 ? -lamp[0] : lamp[0]), lamp[1], g.z + lamp[2])
+      const g = entry.group.position
+      for (const [n, lamp] of [car.front, car.front, car.rear, car.rear].entries()) at.setXYZ(i * 4 + n, g.x + (n % 2 ? -lamp[0] : lamp[0]), lamp[1], g.z + lamp[2])
     })
     at.needsUpdate = true
     for (const m of paints) m.emissiveIntensity = m.name === 'lampF' ? on * 2.4 : m.name === 'lampR' ? on * 1.6 : on * 0.13 * (1 - stage.dim * 0.5)
     kit.road.material.uniforms.on.value = on
-    kit.stars.material.uniforms.on.value = on; kit.stars.material.uniforms.tall.value = size.height * viewport.dpr
+    kit.stars.material.uniforms.on.value = on; kit.stars.material.uniforms.tall.value = size.height * viewport.dpr; kit.stars.material.uniforms.edge.value = reach ?? (lite ? 46 : 52)
     kit.beam.material.uniforms.strength.value = on * 0.12; kit.beam.material.uniforms.distance.value = 0
   }, 0)
 

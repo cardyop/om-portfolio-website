@@ -1,6 +1,7 @@
 // Turns the downloaded Sketchfab car into the one the site uses:
 //   npm run model -- ~/Downloads/racing_car_for_website.glb           keeps the original team livery
 //   npm run model -- ~/Downloads/racing_car_for_website.glb --plain   plain red and carbon, without any logos
+//   npm run model -- --lite                                           the lighter one for phones, public/models/car-lite.glb
 // It leaves out what cannot be seen, separates the parts that move
 // (engine cover and four wheels) and compresses everything.
 import { NodeIO } from '@gltf-transform/core'
@@ -9,8 +10,8 @@ import { dedup, meshopt, prune, simplifyPrimitive, weldPrimitive } from '@gltf-t
 import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer'
 import sharp from 'sharp'
 
-const [input = `${process.env.HOME}/Downloads/racing_car_for_website.glb`, output = 'public/models/car.glb'] = process.argv.slice(2).filter(a => a !== '--plain')
-const PLAIN = process.argv.includes('--plain')
+const [input = `${process.env.HOME}/Downloads/racing_car_for_website.glb`, output = `public/models/car${process.argv.includes('--lite') ? '-lite' : ''}.glb`] = process.argv.slice(2).filter(a => !a.startsWith('--'))
+const PLAIN = process.argv.includes('--plain'), LITE = process.argv.includes('--lite')
 await Promise.all([MeshoptDecoder.ready, MeshoptEncoder.ready, MeshoptSimplifier.ready])
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder })
 const doc = await io.read(input), root = doc.getRoot()
@@ -104,7 +105,8 @@ for (const [part, materials] of Object.entries(parts)) {
     const prim = doc.createPrimitive().setMaterial(m).setAttribute('POSITION', accessor('VEC3', d.p)).setAttribute('NORMAL', accessor('VEC3', d.n))
     if (m.getBaseColorTexture() || m.getNormalTexture()) prim.setAttribute('TEXCOORD_0', accessor('VEC2', d.uv))
     weldPrimitive(prim)
-    if (KEEP[m.getName()] < 1) simplifyPrimitive(prim, { simplifier: MeshoptSimplifier, ratio: KEEP[m.getName()], error: m.getName() === 'EXT_Carpaint_Inst' ? 0.0003 : 0.0015, lockBorder: part === 'cover' || m.getName() === 'EXT_Carpaint_Inst' })
+    const keep = KEEP[m.getName()] * (LITE ? 0.3 : 1)
+    if (keep < 1) simplifyPrimitive(prim, { simplifier: MeshoptSimplifier, ratio: keep, error: (m.getName() === 'EXT_Carpaint_Inst' ? 0.0003 : 0.0015) * (LITE ? 6 : 1), lockBorder: part === 'cover' || m.getName() === 'EXT_Carpaint_Inst' })
     mesh.addPrimitive(prim)
   }
   scene.addChild(doc.createNode(part).setMesh(mesh).setTranslation(PIVOTS[part]))
@@ -112,7 +114,7 @@ for (const [part, materials] of Object.entries(parts)) {
 
 await doc.transform(prune(), dedup())
 for (const texture of root.listTextures()) { // the livery needs more detail than the rest, so its lettering stays sharp
-  const livery = texture === material('EXT_Carpaint_Inst').getBaseColorTexture(), size = livery && !PLAIN ? 4096 : livery ? 2048 : 1024
+  const livery = texture === material('EXT_Carpaint_Inst').getBaseColorTexture(), size = LITE ? (livery ? 2048 : 512) : livery && !PLAIN ? 4096 : livery ? 2048 : 1024
   texture.setImage(new Uint8Array(await sharp(texture.getImage()).resize(size, size, { fit: 'inside', withoutEnlargement: true }).webp({ quality: livery ? 86 : 80 }).toBuffer())).setMimeType('image/webp')
 }
 doc.createExtension(EXTTextureWebP).setRequired(true)

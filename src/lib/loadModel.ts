@@ -1,6 +1,6 @@
 import type { Object3D } from 'three'
 
-const URL = `${import.meta.env.BASE_URL}models/car.glb`
+const FOLDER = `${import.meta.env.BASE_URL}models`
 
 const read = async (data: ArrayBuffer) => {
   const [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([import('three/addons/loaders/GLTFLoader.js'), import('three/addons/libs/meshopt_decoder.module.js')])
@@ -8,19 +8,19 @@ const read = async (data: ArrayBuffer) => {
 }
 
 /** One of the other cars. Without it the race simply has one car less. */
-export async function loadRival(id: string): Promise<Object3D | null> {
+export async function loadRival(id: string, lite: boolean): Promise<Object3D | null> {
   try {
-    const response = await fetch(`${import.meta.env.BASE_URL}models/rivals/${id}.glb`)
+    const response = await fetch(`${FOLDER}/rivals/${lite ? 'lite/' : ''}${id}.glb`)
     return response.ok ? await read(await response.arrayBuffer()) : null
   } catch { return null }
 }
 
 /** Downloads the car while reporting real progress from 0 to 1. Gives null if there is no usable model. */
-export async function loadModel(onProgress: (share: number) => void): Promise<Object3D | null> {
+export async function loadModel(lite: boolean, onProgress: (share: number) => void): Promise<Object3D | null> {
   try {
-    const response = await fetch(URL)
+    const response = await fetch(`${FOLDER}/car${lite ? '-lite' : ''}.glb`)
     if (!response.ok || !response.body) return null
-    const size = Number(response.headers.get('content-length')) || 1_500_000, reader = response.body.getReader(), chunks: Uint8Array<ArrayBuffer>[] = []
+    const size = Number(response.headers.get('content-length')) || (lite ? 850_000 : 1_900_000), reader = response.body.getReader(), chunks: Uint8Array<ArrayBuffer>[] = []
     for (let received = 0; ;) {
       const { done, value } = await reader.read()
       if (done) break
