@@ -21,8 +21,8 @@ After changing your name or role, retake the picture shown when the site is shar
 
 | Section | What the scroll does |
 |---|---|
-| Start | Headlights, then the floodlights, reveal the car on a Monza-style straight at night |
-| About | The car pulls away and the camera moves along its side |
+| Start | The car stands alone on the grid. Five red lights come on, go out, and it launches in a cloud of tyre smoke |
+| About | It catches the pack, and the camera moves along its side |
 | Skills | The engine cover lifts while the car keeps racing and the skills appear in groups |
 | Projects | One lap each: the car drives straight on, each project has its own camera angle, and the camera swings around the car in between |
 | Experience | A sideways timeline |
@@ -47,7 +47,7 @@ The first version, about the Ferrari F2008, is the first commit in this folder's
 
 ## The race
 
-Five other GT3 cars share the track. The main car is slightly faster and changes lanes to pass them; `src/lib/race.ts` holds the speeds, the gaps and who drives in which lane. They download after the main car, and phones get three of them. `npm run rivals` makes their files in `public/models/rivals` from the originals in Downloads.
+Five other GT3 cars share the track. The main car is slightly faster and tucks in behind each of them, pulls out late and passes door to door, sometimes between two at once. `src/lib/race.ts` holds the fights, the speeds and the lanes, `StartLine.tsx` the grid and red lights, `Heat.tsx` the smoke, sparks and flames, and `Effects.tsx` the motion blur (not on phones). They download after the main car, and phones get three of them. `npm run rivals` makes their files in `public/models/rivals` from the originals in Downloads.
 
 ## The cars and their licences
 

@@ -3,19 +3,22 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import * as THREE from 'three'
 import { drive, race } from '../../lib/race'
 import { scene as link, stage } from '../../lib/stage'
+import { warm } from '../../lib/warm'
 import Airflow from './Airflow'
 import CameraRig from './CameraRig'
 import Car from './Car'
 import Effects from './Effects'
+import Heat from './Heat'
 import Headlights from './Headlights'
 import Lights from './Lights'
 import Rivals from './Rivals'
+import StartLine from './StartLine'
 import Track from './Track'
 
 /** Turns our car, with its beams and air, into a lane change. */
 function Steered({ children }: { children: ReactNode }) {
   const group = useRef<THREE.Group>(null!)
-  useFrame(() => { group.current.rotation.set(0, race.yaw, race.yaw * 0.22) })
+  useFrame(() => { group.current.rotation.set(0, race.yaw, race.roll) })
   return <group ref={group}>{children}</group>
 }
 
@@ -23,19 +26,15 @@ function Steered({ children }: { children: ReactNode }) {
 function Race() { useFrame((_, delta) => drive(delta)); return null }
 
 /** Draws a frame only when scrolling changed something or a part is still moving, to save battery. */
-function DrawWhenNeeded({ onReady }: { onReady: () => void }) {
+function DrawWhenNeeded({ onReady, mobile }: { onReady: () => void; mobile: boolean }) {
   const invalidate = useThree(s => s.invalidate), { gl, scene, camera } = useThree()
   useEffect(() => { link.redraw = invalidate; invalidate(); return () => { link.redraw = () => {} } }, [invalidate])
   useEffect(() => {
-    // Prepares the engine, the streaks and everything else that starts hidden, so nothing stutters the first time it appears.
-    const hidden: THREE.Object3D[] = []
-    scene.traverse(o => { if (!o.visible) { hidden.push(o); o.visible = true } })
-    gl.compile(scene, camera)
     scene.traverse(o => { const map = o instanceof THREE.Mesh && (o.material as THREE.MeshStandardMaterial).map; if (map) gl.initTexture(map) })
-    hidden.forEach(o => { o.visible = false })
-  }, [gl, scene, camera])
+    warm(gl, scene, camera, mobile)
+  }, [gl, scene, camera, mobile])
   useEffect(() => { const t = setTimeout(onReady, 60); return () => clearTimeout(t) }, [onReady])
-  useFrame(() => { if (stage.spin > 0.01 || stage.airflow > 0.01 || stage.speed > 0.01) invalidate() })
+  useFrame(() => { if (stage.spin > 0.01 || stage.airflow > 0.01 || stage.speed > 0.01 || stage.smoke > 0.01) invalidate() })
   return null
 }
 
@@ -86,11 +85,12 @@ export default function Scene({ model, mobile, still, onReady }: { model: THREE.
       <Race />
       <CameraRig />
       <Lights mobile={mobile} />
-      <Steered><Car model={model} /><Headlights /><Airflow mobile={mobile} /></Steered>
+      <Steered><Car model={model} /><Headlights /><Airflow mobile={mobile} /><Heat mobile={mobile} /></Steered>
+      <StartLine />
       <Rivals mobile={mobile} />
       <Track mobile={mobile} />
       {!mobile && <Effects />}
-      <DrawWhenNeeded onReady={onReady} key={String(still)} />
+      <DrawWhenNeeded mobile={mobile} onReady={onReady} key={String(still)} />
     </Canvas>
   )
 }

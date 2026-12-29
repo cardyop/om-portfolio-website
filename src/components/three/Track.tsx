@@ -2,7 +2,7 @@ import { useFrame } from '@react-three/fiber'
 import { useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { race } from '../../lib/race'
+import { PACE, race } from '../../lib/race'
 import { glare, stage } from '../../lib/stage'
 
 // A long straight in a park at night, in the spirit of Monza. The car never leaves z = 0: the circuit rolls
@@ -149,7 +149,7 @@ function groundMaterial() {
       float close = 1.0 - smoothstep(0.02, 0.16, max(ez, fwidth(gx)));
       float grain = mix(0.5, noise(vec2(gx * 46.0, gz * 46.0)), close * (1.0 - smear));
       float patches = noise(vec2(gx * 0.7, gz * 0.09)), streaks = noise(vec2(gx * 7.0, gz * 0.05));
-      vec3 asphalt = vec3(0.052, 0.054, 0.06) * (0.62 + 0.5 * grain + 0.35 * patches + 0.2 * streaks);
+      vec3 asphalt = vec3(0.052, 0.054, 0.06) * (0.62 + 0.5 * grain + 0.35 * patches + 0.2 * mix(0.5, streaks, 0.25 + 0.75 * smear));
       // Rubber laid down by the cars, along the line they all take
       asphalt *= 1.0 - 0.34 * (exp(-pow((gx - 0.84) / 0.3, 2.0)) + exp(-pow((gx + 0.84) / 0.3, 2.0)));
       float seam = band(abs(gx - 3.4), 0.0, 0.018, e); asphalt *= 1.0 - 0.4 * seam;
@@ -203,7 +203,7 @@ export default function Track({ mobile }: { mobile: boolean }) {
   }), [])
 
   useFrame((_, delta) => {
-    road.distance = (road.distance + Math.min(delta, 0.05) * stage.speed * 62) % (LOOP * 4)
+    road.distance = (road.distance + Math.min(delta, 0.05) * stage.speed * PACE) % (LOOP * 4)
     world.current.position.set(-race.x, 0, -(road.distance % LOOP)) // the road moves sideways too, so our car can stay at the centre of everything
     const on = stage.lights * (1 - stage.dim * 0.45), u = ground.uniforms
     u.distance.value = road.distance; u.across.value = race.x; u.ahead.value = glare(); u.flood.value = on; u.smear.value = Math.min(1, stage.speed * 1.1)

@@ -21,10 +21,15 @@ export default function CameraRig() {
     camera.position.y = Math.max(0.12, camera.position.y)
     camera.position.x = THREE.MathUtils.clamp(camera.position.x, -11.8 - race.x, 12.2 - race.x) // stays between the barriers
     const wanted = offset.length(), room = Math.max(1, wanted / camera.position.distanceTo(target)) // a barrier in the way: a wider lens instead
+    // Handheld at 300 km/h: a fast tremble, and a slower search for the car
+    const t = performance.now() / 1000, rough = stage.speed * (0.35 + 0.65 * Math.abs(Math.sin(t * 0.9) * Math.sin(t * 2.3)) + race.attack * 0.9), reach = Math.min(1.4, offset.length() / 7)
+    camera.position.x += Math.sin(t * 61) * 0.005 * rough; camera.position.y += (Math.sin(t * 73) * 0.008 + Math.sin(t * 47) * 0.005) * rough
+    target.x += (Math.sin(t * 2.1) * 0.05 + Math.sin(t * 5.3) * 0.02 + Math.sin(t * 57) * 0.007 * rough) * stage.speed * reach
+    target.y += (Math.sin(t * 2.7) * 0.03 + Math.sin(t * 67) * 0.009 * rough) * stage.speed * reach
     camera.lookAt(target)
     camera.rotateZ(THREE.MathUtils.degToRad(stage.roll))
     if (scene.fog instanceof THREE.Fog) { scene.fog.near = offset.length() + 10; scene.fog.far = offset.length() + 135 }
-    const fov = stage.fov * (close ? 1 + (narrow - 1) * 0.14 : 1)
+    const fov = (stage.fov + stage.speed * 2 + race.attack * 1.5) * (close ? 1 + (narrow - 1) * 0.14 : 1)
     camera.fov = Math.min(78, THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(fov / 2)) * room)))
     camera.setViewOffset(size.width, size.height, -stage.shiftX * size.width, stage.shiftY * size.height, size.width, size.height)
     camera.updateProjectionMatrix()

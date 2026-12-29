@@ -1,40 +1,55 @@
 import { stage } from './stage'
 
-// The race. The main car is a little faster than everyone else, so the others drift back past it one by one,
-// and it swaps lanes to get by. All positions are in metres; x is measured from the middle of the driving line.
-/** Room between two cars in the queue */ export const GAP = 26
-/** Which lane each car keeps to: 1 is left, -1 is right */ const LANES = [-1, 1, 1, -1, 1, -1, -1, 1, -1, 1]
-const LANE = 1.8, OURS = 1.65, FASTER = 6.5
+// The race. The main car hunts down one rival after another: it tucks in behind, pulls out at the last moment,
+// goes past door to door and dives in front. Sometimes two rivals run side by side and it goes between them.
+// All positions are in metres; x is measured from the middle of the driving line.
+
+/** The queue: how far along each fight takes place, and the lane of the rival. 1 is left, -1 is right, 0 is two cars with a gap in between. */
+const FIGHTS = { big: { length: 216, list: [[0, -1], [26, 1], [50, -1], [80, 0], [110, 1], [134, -1], [158, 1], [188, 0]] }, small: { length: 136, list: [[0, -1], [26, 1], [50, -1], [80, 0], [110, 1]] } }
+const LANE = 1.8, OURS = 1.75, WIDE = 3.25
+/** Metres a second at full speed. The track itself uses this too. */ export const PACE = 84
+
+let queue = FIGHTS.big, cars = place()
+function place() { return queue.list.flatMap(([at, lane]) => (lane ? [{ at, lane, x: lane * LANE }] : [{ at, lane: 1, x: WIDE }, { at: at + 1.6, lane: -1, x: -WIDE }])) }
+/** Phones have fewer cars. Gives the number of cars. */
+export function setQueue(small: boolean) { queue = small ? FIGHTS.small : FIGHTS.big; cars = place(); return cars.length }
 
 export const race = {
-  /** How many cars are in the queue. It repeats after the last. */ count: 10,
-  /** How far we have come through the queue. It starts with the first car right beside us. */ progress: -1,
-  /** Our place across the road */ x: 0, /** Nose turned left or right, in radians */ yaw: 0,
+  /** How far we have come through the queue */ progress: -17,
+  /** Our place across the road */ x: 0, /** Nose turned left or right, in radians */ yaw: 0, /** Leaning in a lane change */ roll: 0,
   /** The camera follows a moment later, which is what makes a lane change visible */ cameraX: 0,
+  /** 1 at the moment we pull out of the slipstream */ attack: 0,
 }
-const smooth = (t: number) => { const s = Math.min(1, Math.max(0, t)); return s * s * (3 - 2 * s) }
-const lane = (i: number) => LANES[((i % race.count) + race.count) % race.count]
+const clamp = (v: number) => Math.min(1, Math.max(0, v)), smooth = (t: number) => { const s = clamp(t); return s * s * (3 - 2 * s) }
 
-/** Where we have to be: beside a car we stay in the other lane, and between two cars we cross over if the next one is in our way. */
-const line = (progress: number) => {
-  const at = progress / GAP, i = Math.floor(at)
-  return OURS * (-lane(i) + (lane(i) - lane(i + 1)) * smooth((at - i - 0.27) / 0.46))
+/** Our line: behind the rival, out beside it, past it, and over to the next one. */
+function line(progress: number) {
+  const { list, length } = queue, p = ((progress % length) + length) % length
+  let i = list.findIndex(([at]) => p < at + 5.8)
+  const wrap = i < 0
+  if (wrap) i = 0
+  const [at, lane] = list[i], [before, last] = list[(i + list.length - 1) % list.length], start = wrap ? at + length : at, end = before + (i === 0 && !wrap ? -length : 0) + 5.8
+  const behind = lane * OURS, beside = -lane * OURS, from = -last * OURS, settled = Math.max(end + 6, start - 15)
+  return { x: from + (behind - from) * smooth((p - end) / (settled - end)) + (beside - behind) * smooth((p - (start - 9.4)) / 4.4), gap: start - p }
 }
-race.x = race.cameraX = line(race.progress)
 
 export function drive(delta: number) {
-  const step = Math.min(delta, 0.05), rate = FASTER * Math.min(1, stage.speed * 1.25)
-  race.progress = (race.progress + step * rate) % (GAP * race.count)
-  race.x = line(race.progress)
-  const sideways = ((line(race.progress + 0.1) - line(race.progress - 0.1)) / 0.2) * rate
-  race.yaw += (sideways * 0.024 - race.yaw) * Math.min(1, step * 8)
-  race.cameraX += (race.x - race.cameraX) * (1 - Math.exp(-step * 2.6))
+  const step = Math.min(delta, 0.05), on = Math.min(1, stage.speed * 1.1), now = line(race.progress)
+  // Closing in fast, hanging in the slipstream for a moment, then flat out past.
+  const rate = on * (9.5 - 5.2 * Math.exp(-(((now.gap - 8.6) / 2.6) ** 2)) + 2.5 * Math.exp(-((now.gap / 4) ** 2)))
+  race.progress = (race.progress + step * rate) % queue.length
+  const next = line(race.progress), x = next.x * smooth(stage.pack * 1.4), sideways = step > 0 ? (x - race.x) / step : 0, ease = Math.min(1, step * 9)
+  race.x = x
+  race.yaw += (Math.max(-0.12, Math.min(0.12, sideways * 0.021)) - race.yaw) * ease
+  race.roll += (Math.max(-0.03, Math.min(0.03, sideways * 0.006)) - race.roll) * ease * 0.6
+  race.attack = on * stage.pack * Math.exp(-(((next.gap - 7.4) / 1.5) ** 2))
+  race.cameraX += (race.x - race.cameraX) * (1 - Math.exp(-step * 3.2))
 }
 
-/** Place of car `i`: how far ahead of us, and across the road. */
+/** Place of rival `i`: how far ahead of us, and across the road. Before the pack has gathered they are far away. */
 export function rival(i: number) {
-  const span = GAP * race.count
-  let ahead = (((i * GAP - race.progress + span / 2) % span) + span) % span - span / 2
-  ahead += Math.sin(i * 4.1) * 1.6
-  return { ahead, side: lane(i), x: lane(i) * LANE + Math.sin(race.progress * 0.09 + i * 2.3) * 0.22 }
+  const { at, lane, x } = cars[i], { length } = queue
+  let ahead = (((at - race.progress + length / 2) % length) + length) % length - length / 2
+  ahead += (ahead >= 0 ? 1 : -1) * (1 - stage.pack) * 130
+  return { ahead: ahead + Math.sin(race.progress * 0.11 + i * 1.7) * 0.3, side: lane, x: x + Math.sin(race.progress * 0.13 + i * 2.3) * 0.16 }
 }

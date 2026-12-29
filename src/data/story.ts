@@ -14,6 +14,9 @@ export interface Effects {
   /** Engine raised out of the car */ engine: number
   /** Turns per second of the wheels */ spin: number
   /** How fast the track rushes past */ speed: number
+  /** 0 is alone on the track, 1 is in the middle of the pack */ pack: number
+  /** The red lights: how many are on, and 6 for lights out */ start: number
+  /** Smoke from the rear tyres */ smoke: number
   /** Darkens the car behind text */ dim: number
 }
 
@@ -34,6 +37,8 @@ export interface Story {
   length: [number, number]
   shots: Shot[]
   cues?: Cue[]
+  /** When the words go, on the same scale as the shots. Without it they stay until the section ends. */
+  leave?: number
   /** The moment shown when the visitor prefers reduced motion */
   still: number
   project?: Project
@@ -57,13 +62,13 @@ const ANGLES: [Orbit, Orbit, Orbit][] = [
     { angle: 16, distance: 9.4, height: 1.3, shift: [0.1, -0.3] }, { angle: -8, distance: 8.8, height: 1.2, shift: [0.1, -0.3] },
     { angle: -112, distance: 5.5, height: 8.5, look: [0, 0, 1.4], fov: 42, roll: -8 },
   ],
-  [ // from behind, then close under the rear wing
+  [ // from behind, then low over the road at its shoulder, into the fight
     { angle: -180, distance: 10.4, height: 2.1, look: [0, 0.75, 1], fov: 34, shift: [0.1, -0.28] }, { angle: -186, distance: 9.8, height: 2, look: [0, 0.75, 1], fov: 34, shift: [0.1, -0.28] },
-    { angle: -214, distance: 4.3, height: 1.75, look: [0, 0.8, -0.9], fov: 46, shift: [0, -0.04], roll: 5 },
+    { angle: -205, distance: 5.2, height: 0.95, look: [0, 0.75, 1.2], fov: 50, shift: [0, -0.06], roll: 6 },
   ],
   [ // its left side, then down on the road in front of the headlights
     { angle: -262, distance: 10, height: 1, shift: [0.1, -0.31], fov: 30 }, { angle: -276, distance: 10, height: 1, shift: [0.1, -0.31], fov: 30 },
-    { angle: -335, distance: 5.6, height: 0.34, look: [0, 0.62, 0.8], fov: 44, shift: [0, -0.06], roll: -5 },
+    { angle: -335, distance: 5.6, height: 0.3, look: [0, 0.6, 0.6], fov: 48, shift: [0, -0.06], roll: -5 },
   ],
   [ // its right side, then back for the long straight
     { angle: -440, distance: 10, height: 1, shift: [0.1, -0.31], fov: 30 }, { angle: -458, distance: 10, height: 1, shift: [0.1, -0.31], fov: 30 },
@@ -75,28 +80,36 @@ const ANGLES: [Orbit, Orbit, Orbit][] = [
 const lap = (project: Project, i: number): Story => {
   const [first, second, open] = ANGLES[i % ANGLES.length], turn = -720 * Math.floor(i / ANGLES.length), later = (o: Orbit) => ({ ...o, angle: o.angle + turn })
   return {
-    id: slug(project.name), kind: 'project', nav: project.name, side: 'full', length: [2.9, 2.6], still: 0.3, project, lap: i + 1,
+    id: slug(project.name), kind: 'project', nav: project.name, side: 'full', length: [2.9, 2.6], still: 0.3, leave: 0.66, project, lap: i + 1,
     shots: [orbit(0, later(first)), orbit(0.64, later(second)), orbit(1.1, later(open), true)],
-    cues: i === 0 ? [{ at: 0, over: 0.7, set: { speed: 0.9, spin: 6, dim: 0.1 } }] : undefined,
+    cues: i === 0 ? [{ at: 0, over: 0.7, set: { dim: 0.1 } }] : undefined,
   }
 }
 
 const all: (Story | false)[] = [
   {
-    id: 'top', kind: 'hero', nav: 'Start', side: 'bottom', length: [2.1, 1.7], still: 1,
+    id: 'top', kind: 'hero', nav: 'Start', side: 'bottom', length: [3.9, 3.4], still: 0.3, leave: 0.34,
+    // Alone on the grid. The words go, the camera walks past the door, five red lights, and away.
     shots: [
       { at: 0, position: [4.9, 0.7, 5.6], target: [0, 0.5, 0], fov: 32 },
-      { at: 1, position: [4.2, 0.95, 5.9], target: [0, 0.5, 0], fov: 32 },
+      { at: 0.32, position: [4.3, 0.95, 5.9], target: [0, 0.5, 0], fov: 32 },
+      { at: 0.6, position: [1.5, 0.62, -6.6], target: [0, 1.75, 4], fov: 44, shift: [0, 0], open: true },
+      { at: 0.9, position: [0.5, 0.55, -6.2], target: [0, 1.8, 4], fov: 44, shift: [0, 0], open: true },
+      { at: 1.06, position: [0.4, 0.6, -7.4], target: [0, 1.2, 4], fov: 50, shift: [0, 0], open: true },
     ],
-    cues: [{ at: 0.7, over: 0.75, set: { lights: 1 } }],
+    cues: [
+      { at: 0.3, over: 0.75, set: { lights: 1 } }, { at: 0.84, over: 1, set: { start: 5 } }, { at: 0.87, over: 0.01, set: { start: 6 } },
+      { at: 0.89, over: 0.12, set: { smoke: 1 } }, { at: 1.08, over: 0.5, set: { speed: 1, spin: 7 } }, { at: 1.16, over: 0.4, set: { smoke: 0 } }, { at: 1.3, over: 0.75, set: { pack: 1 } },
+    ],
   },
   !!bio && {
     id: 'about', kind: 'about', nav: 'About', side: 'left', length: [2.2, 1.8], still: 0.4,
     shots: [
+      { at: -0.22, position: [-4.4, 0.7, -4.2], target: [0, 0.6, 0.8], fov: 42, shift: [0, 0], open: true },
       { at: 0, position: [-3.6, 0.7, 4.6], target: [0, 0.55, 0.9], fov: 34 },
       { at: 1, position: [-4.6, 0.85, 2.4], target: [0, 0.55, 0.4], fov: 38 },
     ],
-    cues: [{ at: 0.1, over: 0.5, set: { airflow: 1, speed: 0.5, spin: 5 } }, { at: 1.2, over: 0.4, set: { airflow: 0 } }],
+    cues: [{ at: 0.1, over: 0.5, set: { airflow: 1 } }, { at: 1.2, over: 0.4, set: { airflow: 0 } }],
   },
   skills.length > 0 && {
     id: 'skills', kind: 'skills', nav: 'Skills', side: 'right', length: [2.8, 2.3], still: 0.8,
@@ -127,7 +140,7 @@ const all: (Story | false)[] = [
       { at: 0.7, position: [-0.9, 1, 8.8], target: [0, 0.6, 0], fov: 32, shift: [0, 0.21], open: true },
       { at: 1, position: [0, 0.9, 8.4], target: [0, 0.6, 0], fov: 32, shift: [0, 0.21], open: true },
     ],
-    cues: [{ at: 0.4, over: 0.8, set: { dim: 0, speed: 1, spin: 6 } }],
+    cues: [{ at: 0.4, over: 0.8, set: { dim: 0 } }],
   },
 ]
 

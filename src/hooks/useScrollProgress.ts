@@ -42,10 +42,15 @@ export function useScrollProgress(mobile: boolean, reduced: boolean) {
       list.forEach(({ section, start, length, time }, i) => {
         const content = gsap.utils.toArray<HTMLElement>(`#${section.id} [data-fade]`), specs = gsap.utils.toArray<HTMLElement>(`#${section.id} [data-spec]`), end = start + length - 1
         if (i > 0) text.fromTo(content, { autoAlpha: 0, y: 48 }, { autoAlpha: 1, y: 0, duration: 0.4, ease: 'power2.out' }, start - 0.3)
-        if (i < list.length - 1) text.fromTo(content, { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.35, immediateRender: false }, section.kind === 'project' ? end - 0.6 : end + 0.05) // projects leave early, to show the car
+        if (i < list.length - 1) text.fromTo(content, { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.35, immediateRender: false }, section.leave === undefined ? end + 0.05 : time(section.leave)) // some leave early, to show the race
         const slow = section.kind === 'skills'
         specs.forEach((spec, n) => text.fromTo(spec, { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: slow ? 0.25 : 0.2, ease: 'power2.out' }, slow ? time(0.3 + (n * 0.4) / Math.max(1, specs.length - 1)) : start + 0.05 + n * 0.12))
       })
+
+      // The dark behind the words of the first section goes with them, and is back for the experience.
+      const opening = list[0], later = list.find(l => l.section.kind === 'experience')
+      text.fromTo('#shade', { opacity: 1 }, { opacity: 0, duration: 0.35 }, opening.time(opening.section.leave ?? 1))
+      if (later) text.fromTo('#shade', { opacity: 0 }, { opacity: 1, duration: 0.3, immediateRender: false }, later.start - 0.5)
 
       const rail = element('experience', '[data-track]'), history = list.find(l => l.section.kind === 'experience')
       if (rail && history) text.fromTo(rail, { x: 0 }, { x: () => -Math.max(0, rail.scrollWidth - rail.parentElement!.clientWidth), duration: history.length - 1.2, ease: 'none' }, history.start + 0.1)

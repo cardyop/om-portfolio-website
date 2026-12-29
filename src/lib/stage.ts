@@ -1,7 +1,7 @@
 import gsap from 'gsap'
 import { STORY, type Effects } from '../data/story'
 
-const OFF: Effects = { lights: 0, airflow: 0, cover: 0, engine: 0, spin: 0, speed: 0, dim: 0 }
+const OFF: Effects = { lights: 0, airflow: 0, cover: 0, engine: 0, spin: 0, speed: 0, dim: 0, pack: 0, start: 0, smoke: 0 }
 
 /** The live state of the 3D stage. The scroll timeline writes it and the scene reads it on every frame. */
 export const stage = {

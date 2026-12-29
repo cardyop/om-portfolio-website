@@ -3,8 +3,9 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { RIVALS } from '../../data/story'
 import { loadRival } from '../../lib/loadModel'
-import { race, rival } from '../../lib/race'
+import { race, rival, setQueue } from '../../lib/race'
 import { stage } from '../../lib/stage'
+import { warm } from '../../lib/warm'
 import { beamGeometry, beamMaterial } from './Headlights'
 
 const WHEELS = ['wheelFL', 'wheelFR', 'wheelRL', 'wheelRR']
@@ -50,13 +51,12 @@ function lampStars(count: number) {
 
 /** The other cars in the race. They load after the main car, one at a time, and share their shapes and pictures. */
 export default function Rivals({ mobile }: { mobile: boolean }) {
-  const { gl, scene, camera, invalidate } = useThree(), names = useMemo(() => (mobile ? RIVALS.slice(0, 3) : RIVALS), [mobile])
+  const { gl, scene, camera, invalidate } = useThree(), names = useMemo(() => (mobile ? RIVALS.slice(0, 3) : RIVALS), [mobile]), count = useMemo(() => setQueue(mobile), [mobile])
   const root = useRef<THREE.Group>(null!), stars = useRef<THREE.Points>(null!), entries = useRef<(Entry | undefined)[]>([]), [paints] = useState<THREE.MeshStandardMaterial[]>(() => [])
-  const kit = useMemo(() => ({ road: roadLight(), stars: lampStars(names.length * 2), beam: { geometry: beamGeometry(), material: beamMaterial() } }), [names])
+  const kit = useMemo(() => ({ road: roadLight(), stars: lampStars(count), beam: { geometry: beamGeometry(), material: beamMaterial() } }), [count])
 
   useEffect(() => {
     let current = true
-    race.count = names.length * 2
     ;(async () => {
       for (const [i, { id }] of names.entries()) {
         const model = await loadRival(id)
@@ -71,24 +71,25 @@ export default function Rivals({ mobile }: { mobile: boolean }) {
           else { m.emissive.set('#ffffff'); m.emissiveMap = m.map; if (m.map) { m.map.anisotropy = 4; gl.initTexture(m.map) } }
           m.emissiveIntensity = 0; paints.push(m)
         })
-        for (const slot of [i, i + names.length]) {
+        for (let slot = i; slot < count; slot += names.length) {
           const group = new THREE.Group(), car = slot === i ? model : model.clone()
           group.add(car, new THREE.Mesh(kit.road.geometry, kit.road.material))
           if (!mobile) group.add(new THREE.Mesh(kit.beam.geometry, kit.beam.material))
           entries.current[slot] = { group, wheels: WHEELS.map(name => car.getObjectByName(name)).filter(o => !!o), pushed: 0 }
           root.current.add(group)
         }
-        gl.compile(scene, camera); invalidate()
+        warm(gl, scene, camera, mobile); invalidate()
         await new Promise(r => setTimeout(r, 120)) // lets the page breathe between two cars
       }
     })()
     const holder = root.current
     return () => { current = false; entries.current = []; paints.length = 0; holder.clear() }
-  }, [names, mobile, gl, scene, camera, invalidate, kit, paints])
+  }, [names, count, mobile, gl, scene, camera, invalidate, kit, paints])
 
   useFrame(({ size, viewport }, delta) => {
     const step = Math.min(delta, 0.05), on = THREE.MathUtils.smoothstep(stage.lights, 0.05, 0.3), at = kit.stars.geometry.attributes.position as THREE.BufferAttribute
     const eye = { x: camera.position.x + race.x, z: camera.position.z }
+    root.current.visible = stars.current.visible = stage.pack > 0.02 // alone on the grid until the race is on
     entries.current.forEach((entry, i) => {
       if (!entry) return
       const { ahead, side, x } = rival(i)
