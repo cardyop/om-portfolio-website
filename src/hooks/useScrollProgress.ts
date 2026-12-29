@@ -42,7 +42,7 @@ export function useScrollProgress(mobile: boolean, reduced: boolean) {
       list.forEach(({ section, start, length, time }, i) => {
         const content = gsap.utils.toArray<HTMLElement>(`#${section.id} [data-fade]`), specs = gsap.utils.toArray<HTMLElement>(`#${section.id} [data-spec]`), end = start + length - 1
         if (i > 0) text.fromTo(content, { autoAlpha: 0, y: 48 }, { autoAlpha: 1, y: 0, duration: 0.4, ease: 'power2.out' }, start - 0.3)
-        if (i < list.length - 1) text.fromTo(content, { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.35, immediateRender: false }, end + 0.05)
+        if (i < list.length - 1) text.fromTo(content, { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.35, immediateRender: false }, section.kind === 'project' ? end - 0.6 : end + 0.05) // projects leave early, to show the car
         const slow = section.kind === 'skills'
         specs.forEach((spec, n) => text.fromTo(spec, { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: slow ? 0.25 : 0.2, ease: 'power2.out' }, slow ? time(0.3 + (n * 0.4) / Math.max(1, specs.length - 1)) : start + 0.05 + n * 0.12))
       })

@@ -24,7 +24,7 @@ After changing your name or role, retake the picture shown when the site is shar
 | Start | Headlights, then the floodlights, reveal the car on a Monza-style straight at night |
 | About | The car pulls away and the camera moves along its side |
 | Skills | The car stops, the engine cover lifts and the skills appear in groups |
-| Projects | One lap each: the car drives straight on, seen from behind, and the track opens up between projects |
+| Projects | One lap each: the car drives straight on, each project has its own camera angle, and the camera swings around the car in between |
 | Experience | A sideways timeline |
 | Contact | The car stops at the finish line |
 

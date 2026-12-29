@@ -19,7 +19,7 @@ export interface Effects {
 }
 
 /** `at` runs from 0 (section arrives) to 1 (section starts to leave). `shift` moves the car on screen, as a share of its size: right, up. */
-export interface Shot { at: number; position: Vec3; target: Vec3; fov: number; shift?: [number, number] }
+export interface Shot { at: number; position: Vec3; target: Vec3; fov: number; shift?: [number, number]; /** Tilts the camera, in degrees */ roll?: number; /** See Orbit */ angle?: number; /** No words on screen */ open?: boolean }
 /** Reaches these values at `at`, taking `over` screen heights of scrolling to get there. */
 export interface Cue { at: number; over: number; set: Partial<Effects> }
 
@@ -45,15 +45,42 @@ export interface Story {
 const { bio, skills, projects, experience } = portfolio
 const slug = (name: string) => `project-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`
 
-/** Each project is a lap: seen from behind, the car drives straight on below the words. */
-const lap = (project: Project, i: number): Story => ({
-  id: slug(project.name), kind: 'project', nav: project.name, side: 'full', length: [2.2, 1.9], still: 0.5, project, lap: i + 1,
-  shots: [
-    { at: 0, position: [0, 2.1, -9.6], target: [0, 0.75, 1], fov: 34, shift: [0.1, -0.28] },
-    { at: 1, position: [0, 2.1, -9.0], target: [0, 0.75, 1], fov: 34, shift: [0.1, -0.28] },
+/** A camera on a circle around the car, in degrees: 0 is in front, 90 its left side, 180 behind, 270 its right side. Counting on past 0 or 360 keeps it turning the same way. */
+interface Orbit { angle: number; distance: number; height: number; look?: Vec3; fov?: number; shift?: [number, number]; roll?: number }
+const orbit = (at: number, o: Orbit, open = false): Shot => {
+  const target = o.look ?? [0, 0.6, 0], a = (o.angle * Math.PI) / 180
+  return { at, angle: o.angle, open, roll: o.roll ?? 0, target, fov: o.fov ?? 32, shift: o.shift ?? [0, 0], position: [target[0] + Math.sin(a) * o.distance, o.height, target[2] + Math.cos(a) * o.distance] }
+}
+
+/** Each project has its own angle: two shots while its words are up, then one with the whole screen to itself on the way to the next. */
+const ANGLES: [Orbit, Orbit, Orbit][] = [
+  [ // from the front, then up over the roof like a helicopter
+    { angle: 16, distance: 9.4, height: 1.3, shift: [0.1, -0.3] }, { angle: -8, distance: 8.8, height: 1.2, shift: [0.1, -0.3] },
+    { angle: -112, distance: 5.5, height: 8.5, look: [0, 0, 1.4], fov: 42, roll: -8 },
   ],
-  cues: i === 0 ? [{ at: 0, over: 0.7, set: { speed: 0.9, spin: 6, dim: 0.1 } }] : undefined,
-})
+  [ // from behind, then close under the rear wing
+    { angle: -180, distance: 10.4, height: 2.1, look: [0, 0.75, 1], fov: 34, shift: [0.1, -0.28] }, { angle: -186, distance: 9.8, height: 2, look: [0, 0.75, 1], fov: 34, shift: [0.1, -0.28] },
+    { angle: -214, distance: 4.3, height: 1.75, look: [0, 0.8, -0.9], fov: 46, shift: [0, -0.04], roll: 5 },
+  ],
+  [ // its left side, then down on the road in front of the headlights
+    { angle: -262, distance: 10, height: 1, shift: [0.1, -0.31], fov: 30 }, { angle: -276, distance: 10, height: 1, shift: [0.1, -0.31], fov: 30 },
+    { angle: -335, distance: 5.6, height: 0.34, look: [0, 0.62, 0.8], fov: 44, shift: [0, -0.06], roll: -5 },
+  ],
+  [ // its right side, then back for the long straight
+    { angle: -440, distance: 10, height: 1, shift: [0.1, -0.31], fov: 30 }, { angle: -458, distance: 10, height: 1, shift: [0.1, -0.31], fov: 30 },
+    { angle: -540, distance: 10, height: 1.75, look: [0, 0.75, 1], fov: 36, shift: [0, -0.12] },
+  ],
+]
+
+/** Each project is a lap: the car drives straight on below the words, and the camera moves around it. */
+const lap = (project: Project, i: number): Story => {
+  const [first, second, open] = ANGLES[i % ANGLES.length], turn = -720 * Math.floor(i / ANGLES.length), later = (o: Orbit) => ({ ...o, angle: o.angle + turn })
+  return {
+    id: slug(project.name), kind: 'project', nav: project.name, side: 'full', length: [2.9, 2.6], still: 0.3, project, lap: i + 1,
+    shots: [orbit(0, later(first)), orbit(0.64, later(second)), orbit(1.1, later(open), true)],
+    cues: i === 0 ? [{ at: 0, over: 0.7, set: { speed: 0.9, spin: 6, dim: 0.1 } }] : undefined,
+  }
+}
 
 const all: (Story | false)[] = [
   {

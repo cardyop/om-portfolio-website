@@ -5,7 +5,7 @@ const OFF: Effects = { lights: 0, airflow: 0, cover: 0, engine: 0, spin: 0, spee
 
 /** The live state of the 3D stage. The scroll timeline writes it and the scene reads it on every frame. */
 export const stage = {
-  px: 0, py: 1, pz: 5, tx: 0, ty: 0, tz: 0, fov: 30,
+  px: 0, py: 1, pz: 5, tx: 0, ty: 0, tz: 0, fov: 30, roll: 0,
   /** Where the car sits on screen, as a share of the screen away from the middle */ shiftX: 0, shiftY: 0,
   ...OFF,
 }
@@ -27,6 +27,20 @@ export function layout(mobile: boolean) {
   return { list, total: top - 1 }
 }
 
+/** A smooth curve through a row of values, from point `i` to the next. It never swings past them, so the camera cannot dip into the road. */
+function blend<T extends Record<string, number>>(points: { time: number; view: T }[], i: number, share: number): T {
+  const slope = (k: number, key: string) => (points[k + 1].view[key] - points[k].view[key]) / (points[k + 1].time - points[k].time)
+  const tangent = (k: number, key: string) => {
+    if (k === 0 || k === points.length - 1) return 0
+    const before = slope(k - 1, key), after = slope(k, key)
+    return before * after <= 0 ? 0 : (2 * before * after) / (before + after)
+  }
+  const { view: a, time } = points[i], { view: b, time: end } = points[i + 1], t = share, gap = end - time
+  return Object.fromEntries(Object.keys(a).map(key => [key,
+    (2 * t ** 3 - 3 * t ** 2 + 1) * a[key] + (t ** 3 - 2 * t ** 2 + t) * gap * tangent(i, key) + (3 * t ** 2 - 2 * t ** 3) * b[key] + (t ** 3 - t ** 2) * gap * tangent(i + 1, key),
+  ])) as T
+}
+
 /** The whole story as one timeline, where one second is one screen height of scrolling. */
 export function buildStageTimeline(mobile: boolean) {
   const { list, total } = layout(mobile), stacked = innerWidth < 768 && innerHeight > innerWidth // text below the car instead of beside it
@@ -35,21 +49,29 @@ export function buildStageTimeline(mobile: boolean) {
     timeline.fromTo(stage, from, { ...to, duration: Math.max(end - start, 0.001), ease, immediateRender: false }, start)
 
   const frames = list.flatMap(({ section, time }) => section.shots.map(shot => {
-    const [x, y] = shot.shift ? [shot.shift[0], stacked ? -0.4 : shot.shift[1]] : stacked ? [0, 0.2] : SHIFT[section.side]
+    const [x, y] = shot.shift && shot.open ? shot.shift : shot.shift ? stacked ? [0, -0.4] : shot.shift : stacked ? [0, 0.2] : SHIFT[section.side]
     return {
-      time: time(shot.at), section: section.id, kind: section.kind,
-      view: { px: shot.position[0], py: shot.position[1], pz: shot.position[2], tx: shot.target[0], ty: shot.target[1], tz: shot.target[2], fov: shot.fov, shiftX: x, shiftY: y },
+      time: time(shot.at), angle: shot.angle, section: section.id, kind: section.kind,
+      view: { px: shot.position[0], py: shot.position[1], pz: shot.position[2], tx: shot.target[0], ty: shot.target[1], tz: shot.target[2], fov: shot.fov, roll: shot.roll ?? 0, shiftX: x, shiftY: y },
     }
   }))
   Object.assign(stage, frames[0].view)
   for (let i = 1; i < frames.length; i++) {
     const [a, b] = [frames[i - 1], frames[i]]
-    if (a.kind === 'project' && b.kind === 'project' && a.section !== b.section) {
-      // The next lap: while the words are away, the car comes up to the middle and the whole straight opens ahead of it.
-      const middle = (a.time + b.time) / 2, open = { ...a.view, py: 1.75, shiftX: 0, shiftY: -0.12 }
-      move(a.view, open, a.time, middle, 'sine.inOut')
-      move(open, b.view, middle, b.time, 'sine.inOut')
-    } else move(a.view, b.view, a.time, b.time, a.kind === 'project' && b.kind === 'project' ? 'none' : a.section === b.section ? 'sine.inOut' : 'power2.inOut')
+    if (a.angle !== undefined && b.angle !== undefined) continue // see below
+    move(a.view, b.view, a.time, b.time, a.section === b.section ? 'sine.inOut' : 'power2.inOut')
+  }
+
+  // Between the project shots the camera swings around the car in one flowing curve, cut into short straight steps.
+  const laps = frames.flatMap(f => f.angle === undefined ? [] : [{ time: f.time, view: { ...f.view, angle: f.angle, reach: Math.hypot(f.view.px - f.view.tx, f.view.pz - f.view.tz) } }])
+  const at = (i: number, share: number) => {
+    const { angle, reach, ...view } = blend(laps, i, share), a = (angle * Math.PI) / 180
+    return { ...view, px: view.tx + Math.sin(a) * reach, pz: view.tz + Math.cos(a) * reach }
+  }
+  const STEPS = 28
+  for (let i = 0; i < laps.length - 1; i++) for (let n = 0; n < STEPS; n++) {
+    const time = (k: number) => laps[i].time + ((laps[i + 1].time - laps[i].time) * k) / STEPS
+    move(at(i, n / STEPS), at(i, (n + 1) / STEPS), time(n), time(n + 1), 'none')
   }
 
   const current = { ...OFF }

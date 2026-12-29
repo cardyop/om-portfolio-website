@@ -18,9 +18,12 @@ export default function CameraRig() {
     camera.position.copy(target).add(offset)
     camera.position.y = Math.max(0.12, camera.position.y)
     camera.position.x = THREE.MathUtils.clamp(camera.position.x, -11.8, 12.2) // stays between the barriers
+    const wanted = offset.length(), room = Math.max(1, wanted / camera.position.distanceTo(target)) // a barrier in the way: a wider lens instead
     camera.lookAt(target)
+    camera.rotateZ(THREE.MathUtils.degToRad(stage.roll))
     if (scene.fog instanceof THREE.Fog) { scene.fog.near = offset.length() + 10; scene.fog.far = offset.length() + 135 }
-    camera.fov = Math.min(78, stage.fov * (close ? 1 + (narrow - 1) * 0.14 : 1))
+    const fov = stage.fov * (close ? 1 + (narrow - 1) * 0.14 : 1)
+    camera.fov = Math.min(78, THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(fov / 2)) * room)))
     camera.setViewOffset(size.width, size.height, -stage.shiftX * size.width, stage.shiftY * size.height, size.width, size.height)
     camera.updateProjectionMatrix()
   })
