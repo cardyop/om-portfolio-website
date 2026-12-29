@@ -44,7 +44,7 @@ export function useScrollProgress(mobile: boolean, reduced: boolean) {
         if (i < list.length - 1) text.fromTo(content, { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.35, immediateRender: false }, end + 0.05)
         if (scrim.length) text.fromTo(scrim, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.4 }, start - 0.4).to(scrim, { autoAlpha: 0, duration: 0.4 }, end + 0.05)
         const slow = section.kind === 'skills'
-        specs.forEach((spec, n) => text.fromTo(spec, { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: slow ? 0.25 : 0.2, ease: 'power2.out' }, slow ? time(0.35 + n * 0.14) : start + 0.05 + n * 0.12))
+        specs.forEach((spec, n) => text.fromTo(spec, { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: slow ? 0.25 : 0.2, ease: 'power2.out' }, slow ? time(0.3 + (n * 0.4) / Math.max(1, specs.length - 1)) : start + 0.05 + n * 0.12))
       })
 
       const rail = element('experience', '[data-track]'), history = list.find(l => l.section.kind === 'experience')

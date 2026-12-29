@@ -43,25 +43,30 @@ export interface Portfolio {
 
 export const portfolio: Portfolio = {
   name: 'Om Prakash Ojha',
-  role: '', // MISSING: for example 'Full-stack developer'
+  role: 'Computer science student and video editor',
   intro: 'Building projects that solve real problems. Still learning, always shipping.', // from your GitHub profile
-  bio: '', // MISSING: two or three sentences. About appears once this is filled in.
-  location: '', // MISSING: city, country
+  bio: 'I study computer science at KIIT in Bhubaneswar. I build apps, and I edit videos for the IOT Labs Society and the Rigel Foundation.\n\nOne of my Instagram reels passed a million views, and I have won a Capture the Flag cybersecurity competition.',
+  location: 'Bhubaneswar, India',
 
-  skillsHeadline: 'What my projects run on',
-  skills: [ // taken from the four projects below
-    { group: 'Languages', items: ['Python', 'JavaScript'] },
-    { group: 'Apps and interfaces', items: ['React', 'Tailwind CSS', 'Electron'] },
-    { group: 'Data and storage', items: ['pandas', 'NumPy', 'SQLite'] },
-    { group: 'AI and speech', items: ['Claude Code', 'Groq', 'Whisper', 'Piper'] },
+  skillsHeadline: 'Under the hood',
+  skills: [ // from your resume, plus what the four projects below are built with
+    { group: 'Programming', items: ['Python', 'Java', 'C', 'JavaScript'] },
+    { group: 'Web and apps', items: ['HTML', 'CSS', 'React', 'Tailwind CSS', 'Electron'] },
+    { group: 'Data and AI tools', items: ['pandas', 'SQLite', 'Whisper', 'Claude Code'] },
+    { group: 'Video and design', items: ['After Effects', 'Premiere Pro', 'Photoshop', 'Illustrator', 'Figma'] },
+    { group: 'Cybersecurity', items: ['Linux', 'Networking', 'Nmap'] },
   ],
 
-  experience: [], // MISSING: { role: '...', organisation: '...', dates: '...' }
+  experience: [ // from your resume
+    { role: 'B.Tech in Computer Science', organisation: 'Kalinga Institute of Industrial Technology', dates: 'July 2024 to present', detail: 'Also active in college technical societies and hackathons.' },
+    { role: 'Video Editor', organisation: 'IOT Labs Society', dates: '2024 to present', detail: 'Promotional videos for events and technical workshops, from concept to final delivery.' },
+    { role: 'Video Editor', organisation: 'Rigel Foundation', dates: '2025 to present', detail: 'Event coverage, highlights and Instagram content.' },
+  ],
 
-  email: '', // MISSING
+  email: 'praksh992om@gmail.com',
   github: 'https://github.com/cardyop',
-  linkedin: '', // MISSING
-  cv: '', // MISSING
+  linkedin: 'https://www.linkedin.com/in/om-prakash-ojha-0a9679282/',
+  cv: '', // left out for now: your resume shows your phone number and address
   siteUrl: '', // fill in when the site has an address
 
   // Best first. Everything here comes from the projects' own GitHub pages.

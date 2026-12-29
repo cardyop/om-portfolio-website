@@ -52,7 +52,7 @@ const lap = (project: Project, i: number): Story => ({
     { at: 0, position: [-13, 1, 0], target: [0, 0.6, 0], fov: 30, shift: [-0.36, -0.38] },
     { at: 1, position: [-13, 1, 0], target: [0, 0.6, 0], fov: 30, shift: [0.36, -0.38] },
   ],
-  cues: i === 0 ? [{ at: 0, over: 0.7, set: { speed: 0.55, spin: 5, dim: 0.35 } }] : undefined,
+  cues: i === 0 ? [{ at: 0, over: 0.7, set: { speed: 0.55, spin: 5, dim: 0.1 } }] : undefined,
 })
 
 const all: (Story | false)[] = [

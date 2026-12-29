@@ -1,14 +1,16 @@
 // Turns the downloaded Sketchfab car into the one the site uses:
-//   npm run model -- ~/Downloads/racing_car_for_website.glb
-// It repaints the car without any logos, leaves out what cannot be seen, separates the parts that move
+//   npm run model -- ~/Downloads/racing_car_for_website.glb           keeps the original team livery
+//   npm run model -- ~/Downloads/racing_car_for_website.glb --plain   plain red and carbon, without any logos
+// It leaves out what cannot be seen, separates the parts that move
 // (engine cover and four wheels) and compresses everything.
 import { NodeIO } from '@gltf-transform/core'
-import { ALL_EXTENSIONS } from '@gltf-transform/extensions'
-import { dedup, meshopt, prune, simplifyPrimitive, textureCompress, weldPrimitive } from '@gltf-transform/functions'
+import { ALL_EXTENSIONS, EXTTextureWebP } from '@gltf-transform/extensions'
+import { dedup, meshopt, prune, simplifyPrimitive, weldPrimitive } from '@gltf-transform/functions'
 import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer'
 import sharp from 'sharp'
 
-const [input = `${process.env.HOME}/Downloads/racing_car_for_website.glb`, output = 'public/models/car.glb'] = process.argv.slice(2)
+const [input = `${process.env.HOME}/Downloads/racing_car_for_website.glb`, output = 'public/models/car.glb'] = process.argv.slice(2).filter(a => a !== '--plain')
+const PLAIN = process.argv.includes('--plain')
 await Promise.all([MeshoptDecoder.ready, MeshoptEncoder.ready, MeshoptSimplifier.ready])
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder })
 const doc = await io.read(input), root = doc.getRoot()
@@ -47,14 +49,14 @@ for (const node of root.listNodes()) {
   }
 }
 
-// --- Paint without logos ---
+// --- Paint ---
 const rawPixels = (texture, size) => sharp(texture.getImage()).resize(size, size, { fit: 'fill' }).ensureAlpha().raw().toBuffer()
 async function setTexture(material, data, width, height, channels) {
   material.getBaseColorTexture().setImage(new Uint8Array(await sharp(data, { raw: { width, height, channels } }).png().toBuffer())).setMimeType('image/png')
 }
 const material = name => root.listMaterials().find(m => m.getName() === name)
 
-{ // Body: keep only where paint meets bare carbon. Blurring that border away swallows the lettering.
+if (PLAIN) { // Body: keep only where paint meets bare carbon. Blurring that border away swallows the lettering.
   const m = material('EXT_Carpaint_Inst'), S = 2048, px = await rawPixels(m.getBaseColorTexture(), S), mask = Buffer.alloc(S * S)
   for (let i = 0; i < S * S; i++) { const [r, g, b] = [px[i * 4], px[i * 4 + 1], px[i * 4 + 2]]; mask[i] = (i % S) < S * 0.66 && Math.max(r, g, b) > 46 ? 255 : 0 }
   // The race numbers on the doors, and round stickers on bare carbon, are too big to blur away.
@@ -66,19 +68,24 @@ const material = name => root.listMaterials().find(m => m.getName() === name)
   await setTexture(m, out, S, S, 3)
   m.setBaseColorFactor([1, 1, 1, 1]).setNormalTexture(null)
 }
-{ // Badges and lettering in the details sheet become see-through. Bolts and plates stay.
+if (PLAIN) { // Badges and lettering in the details sheet become see-through. Bolts and plates stay.
   const m = material('EXT_Details'), S = 1024, px = await rawPixels(m.getBaseColorTexture(), S)
   const logos = [[0, 140, 460, 262], [0, 255, 300, 640], [30, 636, 280, 1024], [775, 0, 1024, 382], [700, 380, 1024, 800], [400, 800, 1000, 893]]
   for (const [x0, y0, x1, y1] of logos) for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) px[(y * S + x) * 4 + 3] = 0
   await setTexture(m, px, S, S, 4)
   m.setAlphaMode('MASK').setAlphaCutoff(0.5).setNormalTexture(null)
 }
-{ // Tyre: taking the darkest channel turns the yellow lettering black.
+if (PLAIN) { // Tyre: taking the darkest channel turns the yellow lettering black.
   const m = material('MI_Tyre_Flex_Dry_L'), px = await sharp(m.getBaseColorTexture().getImage()).resize(1024, 256, { fit: 'fill' }).removeAlpha().raw().toBuffer()
   for (let i = 0; i < px.length; i += 3) px[i] = px[i + 1] = px[i + 2] = Math.min(40, px[i], px[i + 1], px[i + 2])
   await setTexture(m, px, 1024, 256, 3)
 }
-for (const name of ['EXT_Banner', 'EXT_Windows']) material(name).setBaseColorTexture(null).setBaseColorFactor([0.006, 0.006, 0.008, 1]).setAlphaMode('OPAQUE').setRoughnessFactor(0.08).setMetallicFactor(0)
+if (!PLAIN) {
+  // The livery as it was made, a little brighter because the download dims it for its own lighting.
+  material('EXT_Carpaint_Inst').setBaseColorFactor([1, 1, 1, 1])
+  material('EXT_Details').setBaseColorFactor([1, 1, 1, 1]).setAlphaMode('MASK').setAlphaCutoff(0.5).setMetallicFactor(0.3).setRoughnessFactor(0.35)
+}
+for (const name of PLAIN ? ['EXT_Banner', 'EXT_Windows'] : ['EXT_Windows']) material(name).setBaseColorTexture(null).setBaseColorFactor([0.006, 0.006, 0.008, 1]).setAlphaMode('OPAQUE').setRoughnessFactor(0.08).setMetallicFactor(0)
 material('EXT_Glass_Emissive_Front').setBaseColorTexture(null).setBaseColorFactor([0.8, 0.85, 0.9, 0.12])
 material('EXT_Glass_Emissive_Rear').setBaseColorTexture(null).setBaseColorFactor([0.35, 0, 0, 0.45])
 material('EXT_Grid').setAlphaMode('MASK')
@@ -103,6 +110,12 @@ for (const [part, materials] of Object.entries(parts)) {
   scene.addChild(doc.createNode(part).setMesh(mesh).setTranslation(PIVOTS[part]))
 }
 
-await doc.transform(prune(), dedup(), textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [1024, 1024], quality: 80, pattern: /^(?!.*Carpaint)/ }), meshopt({ encoder: MeshoptEncoder, level: 'high' }))
+await doc.transform(prune(), dedup())
+for (const texture of root.listTextures()) { // the livery needs more detail than the rest, so its lettering stays sharp
+  const livery = texture === material('EXT_Carpaint_Inst').getBaseColorTexture(), size = livery && !PLAIN ? 4096 : livery ? 2048 : 1024
+  texture.setImage(new Uint8Array(await sharp(texture.getImage()).resize(size, size, { fit: 'inside', withoutEnlargement: true }).webp({ quality: livery ? 86 : 80 }).toBuffer())).setMimeType('image/webp')
+}
+doc.createExtension(EXTTextureWebP).setRequired(true)
+await doc.transform(meshopt({ encoder: MeshoptEncoder, level: 'high' }))
 await io.write(output, doc)
 for (const m of root.listMeshes()) console.log(m.getName(), m.listPrimitives().reduce((n, p) => n + p.getIndices().getCount() / 3, 0), m.listPrimitives().map(p => p.getMaterial().getName()).join(' '))

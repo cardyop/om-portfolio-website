@@ -33,7 +33,7 @@ After changing your name or role, retake the picture shown when the site is shar
 - `src/data/story.ts`: camera positions and effects
 - `src/lib/stage.ts`: turns the story into one timeline
 - `src/components`: `sections` (text), `three` (3D scene), `layout` (menu, rail, credits)
-- `scripts/prepare-model.mjs`: repaints and shrinks the downloaded car (`npm run model -- path/to/file.glb`)
+- `scripts/prepare-model.mjs`: shrinks the downloaded car (`npm run model -- path/to/file.glb`). Add `--plain` for a red car without any logos
 
 The first version, about the Ferrari F2008, is the first commit in this folder's Git history.
 
@@ -43,6 +43,8 @@ The first version, about the Ferrari F2008, is the first commit in this folder's
 
 - The credit in the footer has to stay, with its original title.
 - **Non-commercial use only.** Swap the car if the site is used to sell something.
-- The changed model (`public/models/car.glb`: logos removed, repainted, simplified) is shared under the same licence.
+- The changed model (`public/models/car.glb`: simplified and split into parts) is shared under the same licence.
+
+- The car carries the logos of Ferrari, Red Bull and other companies. The licence covers the model, not those trademarks.
 
 The engine is an illustration made from simple shapes.

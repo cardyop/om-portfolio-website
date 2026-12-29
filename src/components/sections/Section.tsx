@@ -17,6 +17,7 @@ export default function Section({ story, mobile, reduced, children }: Omit<Secti
     <section id={id} tabIndex={-1} aria-labelledby={`${id}-title`} className="relative outline-none" style={{ height: reduced ? undefined : `${length[mobile ? 1 : 0] * 100}vh` }}>
       <div className={`grid grid-cols-4 items-end gap-x-6 overflow-hidden px-6 pt-20 pb-8 small:pt-16 md:grid-cols-12 md:px-12 md:pr-20 md:pb-12 short:grid-cols-12 short:pt-14 short:pb-4 ${side === 'full' ? 'md:pt-28' : ''} ${reduced ? 'min-h-svh' : 'sticky top-0 h-svh'}`}>
         {beside && <div data-scrim aria-hidden className={`absolute inset-y-0 hidden w-3/5 from-night via-night/80 to-transparent md:block short:block ${side === 'left' ? 'left-0 bg-gradient-to-r' : 'right-0 bg-gradient-to-l'}`} />}
+        {side === 'right' && <div data-scrim aria-hidden className="absolute inset-0 bg-gradient-to-t from-night from-50% via-night/75 via-65% to-transparent to-80% md:hidden short:hidden" />}
         {side === 'full' && <div data-scrim aria-hidden className="absolute inset-0 bg-gradient-to-b from-night from-60% via-night/70 via-75% to-transparent" />}
         <div data-content className={`relative col-span-4 min-w-0 pr-6 md:pr-0 ${PLACE[side]}`}>{children}</div>
       </div>
