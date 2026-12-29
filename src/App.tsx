@@ -1,18 +1,16 @@
 import { Component, lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from 'react'
 import type { Object3D } from 'three'
-import Loader from './components/layout/Loader'
 import Navbar from './components/layout/Navbar'
 import ProgressRail from './components/layout/ProgressRail'
-import { Aerodynamics, Cockpit, Finale, Heritage, Hero, PowerUnit, Speed, Tyres } from './components/sections'
-import { SECTIONS } from './data/sections'
+import { SECTION } from './components/sections'
+import { FIRST_PROJECT, STORY } from './data/story'
 import { useIsMobile, useReducedMotion } from './hooks/useReducedMotion'
 import { useScrollProgress } from './hooks/useScrollProgress'
 import { loadModel } from './lib/loadModel'
 
 const Scene = lazy(() => import('./components/three/Scene'))
-const [hero, aero, power, cockpit, tyres, speed, heritage, finale] = SECTIONS
 
-/** If the browser cannot draw 3D, the story is still readable without it. */
+/** If the browser cannot draw 3D, the page still works without it. */
 class WithoutScene extends Component<{ children: ReactNode; onFail: () => void }, { failed: boolean }> {
   state = { failed: false }
   static getDerivedStateFromError() { return { failed: true } }
@@ -26,33 +24,28 @@ export default function App() {
   const [model, setModel] = useState<Object3D | null | undefined>(undefined) // undefined while loading, null if there is none
   const [ready, setReady] = useState(false)
   const finish = useCallback(() => { setProgress(1); setReady(true) }, [])
-  const { active, goTo } = useScrollProgress(mobile, reduced, ready)
+  const { active, goTo } = useScrollProgress(mobile, reduced)
 
+  // The words are on screen first. The car downloads behind them and fades in.
   useEffect(() => {
     let current = true
     loadModel(share => { if (current) setProgress(share * 0.95) }).then(m => { if (current) setModel(m) })
     return () => { current = false }
   }, [])
 
-  const shared = { mobile, reduced }
   return (
     <>
-      <Loader progress={progress} done={ready} />
-      <a href="#aerodynamics" className="fixed top-2 left-2 z-40 -translate-y-20 bg-paper px-4 py-2 text-night focus:translate-y-0">Skip to the story</a>
+      <a href={`#${FIRST_PROJECT ?? 'contact'}`} onClick={e => { e.preventDefault(); goTo(FIRST_PROJECT ?? 'contact') }} className="fixed top-2 left-2 z-40 -translate-y-20 bg-paper px-4 py-2 text-night focus:translate-y-0">Skip to my projects</a>
       <Navbar active={active} goTo={goTo} />
-      <div id="stage" aria-hidden className="fixed inset-0">
-        {model !== undefined && <WithoutScene onFail={finish}><Suspense fallback={null}><Scene key={String(mobile)} model={model} mobile={mobile} still={reduced} onReady={finish} /></Suspense></WithoutScene>}
+      <div aria-hidden className={`fixed inset-0 transition-opacity duration-1000 ${ready ? '' : 'opacity-0'}`}>
+        <div id="stage" className="h-full">
+          {model !== undefined && <WithoutScene onFail={finish}><Suspense fallback={null}><Scene key={String(mobile)} model={model} mobile={mobile} still={reduced} onReady={finish} /></Suspense></WithoutScene>}
+        </div>
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-3/4 bg-gradient-to-t from-night via-night/85 via-60% to-transparent transition-opacity duration-500 md:h-1/2 md:via-night/60" style={{ opacity: STORY[active].kind === 'project' ? 0 : 1 }} />
       </div>
-      <div aria-hidden className="pointer-events-none fixed inset-x-0 bottom-0 h-3/4 bg-gradient-to-t from-night via-night/85 via-60% to-transparent md:h-1/2 md:via-night/60" />
+      <div role="progressbar" aria-label="Loading the 3D car" aria-valuenow={Math.round(progress * 100)} aria-valuemin={0} aria-valuemax={100} aria-hidden={ready} className={`fixed inset-x-0 top-0 z-40 h-0.5 origin-left bg-racing transition duration-300 ${ready ? 'opacity-0' : ''}`} style={{ transform: `scaleX(${progress})` }} />
       <main id="story" className="relative">
-        <Hero data={hero} {...shared} />
-        <Aerodynamics data={aero} {...shared} />
-        <PowerUnit data={power} {...shared} />
-        <Cockpit data={cockpit} {...shared} />
-        <Tyres data={tyres} {...shared} />
-        <Speed data={speed} {...shared} />
-        <Heritage data={heritage} {...shared} />
-        <Finale data={finale} {...shared} goTo={goTo} />
+        {STORY.map(story => { const Part = SECTION[story.kind]; return <Part key={story.id} story={story} mobile={mobile} reduced={reduced} goTo={goTo} /> })}
       </main>
       <ProgressRail active={active} goTo={goTo} />
     </>

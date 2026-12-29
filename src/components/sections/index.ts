@@ -1,11 +1,11 @@
-import type { SectionData } from '../../data/sections'
+import type { ComponentType } from 'react'
+import type { Kind } from '../../data/story'
+import About from './About'
+import Contact from './Contact'
+import Experience from './Experience'
+import Hero from './Hero'
+import ProjectLap from './ProjectLap'
+import type { SectionProps } from './Section'
+import Skills from './Skills'
 
-export interface SectionProps { data: SectionData; mobile: boolean; reduced: boolean }
-export { default as Aerodynamics } from './Aerodynamics'
-export { default as Cockpit } from './Cockpit'
-export { default as Finale } from './Finale'
-export { default as Heritage } from './Heritage'
-export { default as Hero } from './Hero'
-export { default as PowerUnit } from './PowerUnit'
-export { default as Speed } from './Speed'
-export { default as Tyres } from './Tyres'
+export const SECTION: Record<Kind, ComponentType<SectionProps>> = { hero: Hero, about: About, skills: Skills, project: ProjectLap, experience: Experience, contact: Contact }

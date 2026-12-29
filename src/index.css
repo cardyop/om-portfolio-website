@@ -4,6 +4,9 @@
 /* Phones held sideways */
 @custom-variant short (@media (max-height: 480px));
 
+/* Small phones held upright */
+@custom-variant small (@media (max-width: 767px) and (min-height: 481px) and (max-height: 740px));
+
 @theme {
   --font-sans: 'Archivo Variable', system-ui, sans-serif;
   --color-night: #0b0a0a;

@@ -1,13 +1,13 @@
 import type { Object3D } from 'three'
 
-const URL = '/models/f1-car.glb'
+const URL = '/models/car.glb'
 
 /** Downloads the car while reporting real progress from 0 to 1. Gives null if there is no usable model. */
 export async function loadModel(onProgress: (share: number) => void): Promise<Object3D | null> {
   try {
     const response = await fetch(URL)
     if (!response.ok || !response.body) return null
-    const size = Number(response.headers.get('content-length')) || 3_600_000, reader = response.body.getReader(), chunks: Uint8Array<ArrayBuffer>[] = []
+    const size = Number(response.headers.get('content-length')) || 1_500_000, reader = response.body.getReader(), chunks: Uint8Array<ArrayBuffer>[] = []
     for (let received = 0; ;) {
       const { done, value } = await reader.read()
       if (done) break

@@ -1,0 +1,119 @@
+// Everything about you, in one place. Edit this file and the whole site follows.
+//
+// Anything left as '' or [] is simply not shown: an empty bio hides About, an empty experience list hides
+// Experience, and so on, including their links in the menu. Fill them in and they appear.
+
+export interface Project {
+  name: string
+  /** One line: what it is */
+  summary: string
+  /** Your part in it, such as "Solo project" */
+  role: string
+  problem: string
+  built: string
+  /** Something you can prove, such as "used by 200 students" */
+  result: string
+  tech: string[]
+  liveUrl: string
+  githubUrl: string
+  /** A file in public/projects, 1280 by 800. Leave '' to show the quote or just the text. */
+  screenshot: string
+  /** Shown instead of a screenshot, for projects without a screen */
+  quote?: string[]
+}
+
+export interface Portfolio {
+  name: string
+  role: string
+  intro: string
+  bio: string
+  location: string
+  skillsHeadline: string
+  skills: { group: string; items: string[] }[]
+  experience: { role: string; organisation: string; dates: string; detail?: string }[]
+  email: string
+  github: string
+  linkedin: string
+  /** Put the file in public/ and write '/cv.pdf' */
+  cv: string
+  /** The address the site will live at, such as 'https://example.com'. Needed for the picture shown when it is shared. */
+  siteUrl: string
+  projects: Project[]
+}
+
+export const portfolio: Portfolio = {
+  name: 'Om Prakash Ojha',
+  role: '', // MISSING: for example 'Full-stack developer'
+  intro: 'Building projects that solve real problems. Still learning, always shipping.', // from your GitHub profile
+  bio: '', // MISSING: two or three sentences. About appears once this is filled in.
+  location: '', // MISSING: city, country
+
+  skillsHeadline: 'What my projects run on',
+  skills: [ // taken from the four projects below
+    { group: 'Languages', items: ['Python', 'JavaScript'] },
+    { group: 'Apps and interfaces', items: ['React', 'Tailwind CSS', 'Electron'] },
+    { group: 'Data and storage', items: ['pandas', 'NumPy', 'SQLite'] },
+    { group: 'AI and speech', items: ['Claude Code', 'Groq', 'Whisper', 'Piper'] },
+  ],
+
+  experience: [], // MISSING: { role: '...', organisation: '...', dates: '...' }
+
+  email: '', // MISSING
+  github: 'https://github.com/cardyop',
+  linkedin: '', // MISSING
+  cv: '', // MISSING
+  siteUrl: '', // fill in when the site has an address
+
+  // Best first. Everything here comes from the projects' own GitHub pages.
+  projects: [
+    {
+      name: 'StudyDesk',
+      summary: 'A tracker for college work',
+      role: '',
+      problem: 'Assignments, deadlines and subjects are easy to lose track of.',
+      built: 'A web and Windows app with deadline reminders, a calendar, steps, repeating tasks and backups.',
+      result: 'Live on the web, with version 2.1 out for Windows.',
+      tech: ['React', 'Tailwind CSS', 'Electron'],
+      liveUrl: 'https://cardyop.github.io/studydesk/',
+      githubUrl: 'https://github.com/cardyop/studydesk',
+      screenshot: '/projects/studydesk.webp',
+    },
+    {
+      name: 'Jarvis',
+      summary: 'A voice assistant for Linux',
+      role: '',
+      problem: 'Opening apps, finding answers and handing over bigger jobs, without touching the keyboard.',
+      built: 'An assistant that listens on the laptop itself, knows its owner’s voice, and passes larger tasks to Claude Code.',
+      result: 'Anyone can install it with one script. Audio never leaves the computer.',
+      tech: ['Python', 'Whisper', 'Vosk', 'Piper', 'Claude Code'],
+      liveUrl: '',
+      githubUrl: 'https://github.com/cardyop/jarvis-voice-assistant',
+      screenshot: '',
+      quote: ['It’s hammer time.', 'Play a song on YouTube.', 'Over and out.'],
+    },
+    {
+      name: 'StratAI',
+      summary: 'Race strategy analysis for Formula 1',
+      role: '',
+      problem: 'When should a car stop for new tyres? The answer is hidden in thousands of laps.',
+      built: 'A data pipeline, a race explorer and a tyre wear model, trained on 40 races from 2023 and 2024.',
+      result: 'On 21 unseen 2025 races it predicts the gain from a pit stop to within 0.67 seconds a lap. Next: beating a simple trend line.',
+      tech: ['Python', 'pandas', 'OpenF1'],
+      liveUrl: '',
+      githubUrl: 'https://github.com/cardyop/strat-ai-',
+      screenshot: '/projects/stratai.webp',
+    },
+    {
+      name: 'CodeArena',
+      summary: 'Learn to code by competing',
+      role: '',
+      problem: 'Practising alone gets dull.',
+      built: 'A desktop app where two players race to solve the same problem, with ratings, a code editor and an AI mentor.',
+      result: '40 practice problems, in Python or JavaScript.',
+      tech: ['Electron', 'SQLite', 'WebSockets', 'Groq'],
+      liveUrl: '',
+      githubUrl: 'https://github.com/cardyop/Code-Arena',
+      screenshot: '/projects/codearena.webp',
+    },
+  ],
+}

@@ -1,60 +1,91 @@
-// Turns the downloaded Sketchfab model into the one the site uses:
-//   node scripts/prepare-model.mjs ~/Downloads/2008_ferrari_f2008.glb
-// It cuts the car into parts that can move (engine cover, four wheels, steering wheel),
-// drops unused data, thins out the tyres and compresses everything.
+// Turns the downloaded Sketchfab car into the one the site uses:
+//   npm run model -- ~/Downloads/racing_car_for_website.glb
+// It repaints the car without any logos, leaves out what cannot be seen, separates the parts that move
+// (engine cover and four wheels) and compresses everything.
 import { NodeIO } from '@gltf-transform/core'
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions'
 import { dedup, meshopt, prune, simplifyPrimitive, textureCompress, weldPrimitive } from '@gltf-transform/functions'
 import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer'
 import sharp from 'sharp'
 
-const [input = `${process.env.HOME}/Downloads/2008_ferrari_f2008.glb`, output = 'public/models/f1-car.glb'] = process.argv.slice(2)
+const [input = `${process.env.HOME}/Downloads/racing_car_for_website.glb`, output = 'public/models/car.glb'] = process.argv.slice(2)
 await Promise.all([MeshoptDecoder.ready, MeshoptEncoder.ready, MeshoptSimplifier.ready])
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder })
-const doc = await io.read(input)
-const root = doc.getRoot()
+const doc = await io.read(input), root = doc.getRoot()
 
-// The file stores x = side, y = forwards, z = down. The site uses x = side, y = up, z = forwards, with the ground at 0.
-const GROUND = 0.03
-const place = ([x, y, z]) => [x, GROUND - z, y]
-const turn = ([x, y, z]) => [x, -z, y]
-const WHEELS = { wheelFL: [0.712, 0.331, 1.525], wheelFR: [-0.712, 0.331, 1.525], wheelRL: [0.696, 0.331, -1.646], wheelRR: [-0.696, 0.331, -1.646] }
-// In the download these two were stretched for a tiled carbon pattern, which hid the dials and belts. This undoes it.
-const STRETCHED = { cockpit: 40, steeringwheel: 150 }
-const PIVOTS = { body: [0, 0, 0], cover: [0, 0, 0], steering: [0, 0.52, 0.45], ...WHEELS }
+// The file stores x = side, y = forwards, z = down. The site uses x = side, y = up, z = forwards.
+const place = ([x, y, z]) => [x, -z, y]
+const WHEELS = { wheelFL: [0.84, 0.342, 1.225], wheelFR: [-0.84, 0.342, 1.225], wheelRL: [0.835, 0.349, -1.44], wheelRR: [-0.835, 0.349, -1.44] }
+const PIVOTS = { body: [0, 0, 0], cover: [0, 0, 0], ...WHEELS }
 
-// Splits a mesh into its unconnected pieces, so that whole panels can be picked out.
-function pieces(positions, index) {
-  const ids = new Map(), vertex = positions.map(p => { const k = p.map(v => v.toFixed(4)).join(); if (!ids.has(k)) ids.set(k, ids.size); return ids.get(k) })
-  const parent = Array.from({ length: ids.size }, (_, i) => i)
-  const find = i => { while (parent[i] !== i) i = parent[i] = parent[parent[i]]; return i }
-  for (let i = 0; i < index.length; i += 3) { parent[find(vertex[index[i]])] = find(vertex[index[i + 1]]); parent[find(vertex[index[i + 1]])] = find(vertex[index[i + 2]]) }
-  const box = new Map()
-  positions.forEach((p, i) => { const r = find(vertex[i]), b = box.get(r) ?? box.set(r, { min: [9, 9, 9], max: [-9, -9, -9] }).get(r); p.forEach((v, a) => { b.min[a] = Math.min(b.min[a], v); b.max[a] = Math.max(b.max[a], v) }) })
-  return i => box.get(find(vertex[i]))
+// Outside materials to keep, and the share of triangles each one keeps.
+const KEEP = {
+  EXT_Carpaint_Inst: 0.8, EXT_Details: 0.6, EXT_Windows: 1, EXT_Banner: 1, EXT_Mechanics: 0.5, EXT_Grid: 1, EXT_RIM: 0.45, MI_Tyre_Flex_Dry_L: 0.8, EXT_Disc: 0.5,
+  EXT_Emissive_Light_Front: 0.5, EXT_Emissive_Light_Rear: 0.7, EXT_Glass_Emissive_Front: 1, EXT_Glass_Emissive_Rear: 1, BORRACHA_CHASSIS: 1, METAL_CHASSIS: 0.5, Lamp: 0.4, RADIATOR: 1, Steel: 0.5,
 }
+const SKIP = /COCKPIT|CINTURE|RIM_BLUR|INT_|MIRROR_C|auxlight/
 
-function partOf(material, centre, box) {
-  if (['steeringwheel', 'steer_carbon'].includes(material)) return 'steering'
-  const [x, y, z] = centre
-  // The callipers are fixed to the car; everything else in the wheels turns.
-  if (['side', 'tread.002', 'material', 'cover', 'carbon'].includes(material)) return `wheel${z > 0 ? 'F' : 'R'}${x > 0 ? 'L' : 'R'}`
-  if (['susbody', 'tcam'].includes(material)) return 'cover'
-  if (['side_left', 'side_right'].includes(material) && box.max[1] > 0.95 && box.min[1] > 0.4 && box.max[2] < 0) return 'cover'
-  if (material === 'front_nose' && y > 0.6 && z < -0.12 && z > -1.35) return 'cover'
-  return 'body'
-}
+const pathOf = node => { const names = []; for (let n = node; n; n = n.getParentNode?.()) names.unshift(n.getName()); return names.join('/') }
+const isCover = ([x, y, z]) => Math.abs(x) < 0.56 && z < -0.6 && z > -1.72 && y > 0.7
 
 const parts = {}
-for (const mesh of root.listMeshes()) for (const prim of mesh.listPrimitives()) {
-  const material = prim.getMaterial(), name = material.getName(), P = prim.getAttribute('POSITION'), N = prim.getAttribute('NORMAL'), UV = prim.getAttribute('TEXCOORD_0')
-  const index = [...prim.getIndices().getArray()], positions = Array.from({ length: P.getCount() }, (_, i) => place(P.getElement(i, [])))
-  const boxOf = pieces(positions, index)
-  for (let i = 0; i < index.length; i += 3) {
-    const t = index.slice(i, i + 3), centre = [0, 1, 2].map(a => (positions[t[0]][a] + positions[t[1]][a] + positions[t[2]][a]) / 3)
-    const part = partOf(name, centre, boxOf(t[0])), list = ((parts[part] ??= new Map()).get(material) ?? parts[part].set(material, { p: [], n: [], uv: [] }).get(material))
-    for (const v of t) { list.p.push(...positions[v].map((q, a) => q - PIVOTS[part][a])); list.n.push(...turn(N.getElement(v, []))); const [u, w] = UV.getElement(v, []), k = STRETCHED[name] ?? 1; list.uv.push(u / k, 1 - (1 - w) / k) }
+for (const node of root.listNodes()) {
+  const mesh = node.getMesh(), path = mesh && pathOf(node)
+  if (!mesh || SKIP.test(path)) continue
+  for (const prim of mesh.listPrimitives()) {
+    const material = prim.getMaterial(), name = material.getName()
+    if (!(name in KEEP)) continue
+    const P = prim.getAttribute('POSITION'), N = prim.getAttribute('NORMAL'), UV = prim.getAttribute('TEXCOORD_0'), index = prim.getIndices().getArray()
+    const wheel = path.match(/WHEEL_(LF|RF|LR|RR)/)?.[1], fixed = wheel && `wheel${wheel[1]}${wheel[0]}`
+    for (let i = 0; i < index.length; i += 3) {
+      const t = [index[i], index[i + 1], index[i + 2]], p = t.map(v => place(P.getElement(v, [])))
+      const centre = [0, 1, 2].map(a => (p[0][a] + p[1][a] + p[2][a]) / 3)
+      const part = fixed ?? (['EXT_Carpaint_Inst', 'EXT_Windows', 'EXT_Mechanics', 'EXT_Details', 'BORRACHA_CHASSIS'].includes(name) && isCover(centre) ? 'cover' : 'body')
+      const list = ((parts[part] ??= new Map()).get(material) ?? parts[part].set(material, { p: [], n: [], uv: [] }).get(material))
+      t.forEach((v, k) => { list.p.push(...p[k].map((q, a) => q - PIVOTS[part][a])); list.n.push(...place(N.getElement(v, []))); list.uv.push(...(UV ? UV.getElement(v, []) : [0, 0])) })
+    }
   }
+}
+
+// --- Paint without logos ---
+const rawPixels = (texture, size) => sharp(texture.getImage()).resize(size, size, { fit: 'fill' }).ensureAlpha().raw().toBuffer()
+async function setTexture(material, data, width, height, channels) {
+  material.getBaseColorTexture().setImage(new Uint8Array(await sharp(data, { raw: { width, height, channels } }).png().toBuffer())).setMimeType('image/png')
+}
+const material = name => root.listMaterials().find(m => m.getName() === name)
+
+{ // Body: keep only where paint meets bare carbon. Blurring that border away swallows the lettering.
+  const m = material('EXT_Carpaint_Inst'), S = 2048, px = await rawPixels(m.getBaseColorTexture(), S), mask = Buffer.alloc(S * S)
+  for (let i = 0; i < S * S; i++) { const [r, g, b] = [px[i * 4], px[i * 4 + 1], px[i * 4 + 2]]; mask[i] = (i % S) < S * 0.66 && Math.max(r, g, b) > 46 ? 255 : 0 }
+  // The race numbers on the doors, and round stickers on bare carbon, are too big to blur away.
+  const fill = (x0, y0, x1, y1, value) => { for (let y = y0 * S | 0; y < y1 * S; y++) mask.fill(value, y * S + (x0 * S | 0), y * S + (x1 * S | 0)) }
+  fill(0.016, 0.25, 0.085, 0.325, 255); fill(0.425, 0.25, 0.49, 0.325, 255)
+  fill(0.03, 0.08, 0.1, 0.14, 0); fill(0.43, 0.08, 0.51, 0.14, 0)
+  const soft = await sharp(mask, { raw: { width: S, height: S, channels: 1 } }).blur(7).extractChannel(0).raw().toBuffer(), out = Buffer.alloc(S * S * 3)
+  for (let i = 0; i < S * S; i++) { const k = Math.min(1, Math.max(0, (soft[i] - 112) / 32)); out[i * 3] = 13 + k * 175; out[i * 3 + 1] = 13 + k * 0; out[i * 3 + 2] = 14 - k * 6 }
+  await setTexture(m, out, S, S, 3)
+  m.setBaseColorFactor([1, 1, 1, 1]).setNormalTexture(null)
+}
+{ // Badges and lettering in the details sheet become see-through. Bolts and plates stay.
+  const m = material('EXT_Details'), S = 1024, px = await rawPixels(m.getBaseColorTexture(), S)
+  const logos = [[0, 140, 460, 262], [0, 255, 300, 640], [30, 636, 280, 1024], [775, 0, 1024, 382], [700, 380, 1024, 800], [400, 800, 1000, 893]]
+  for (const [x0, y0, x1, y1] of logos) for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) px[(y * S + x) * 4 + 3] = 0
+  await setTexture(m, px, S, S, 4)
+  m.setAlphaMode('MASK').setAlphaCutoff(0.5).setNormalTexture(null)
+}
+{ // Tyre: taking the darkest channel turns the yellow lettering black.
+  const m = material('MI_Tyre_Flex_Dry_L'), px = await sharp(m.getBaseColorTexture().getImage()).resize(1024, 256, { fit: 'fill' }).removeAlpha().raw().toBuffer()
+  for (let i = 0; i < px.length; i += 3) px[i] = px[i + 1] = px[i + 2] = Math.min(40, px[i], px[i + 1], px[i + 2])
+  await setTexture(m, px, 1024, 256, 3)
+}
+for (const name of ['EXT_Banner', 'EXT_Windows']) material(name).setBaseColorTexture(null).setBaseColorFactor([0.006, 0.006, 0.008, 1]).setAlphaMode('OPAQUE').setRoughnessFactor(0.08).setMetallicFactor(0)
+material('EXT_Glass_Emissive_Front').setBaseColorTexture(null).setBaseColorFactor([0.8, 0.85, 0.9, 0.12])
+material('EXT_Glass_Emissive_Rear').setBaseColorTexture(null).setBaseColorFactor([0.35, 0, 0, 0.45])
+material('EXT_Grid').setAlphaMode('MASK')
+for (const m of root.listMaterials()) {
+  for (const e of m.listExtensions()) m.setExtension(e.extensionName, null)
+  m.setEmissiveFactor([0, 0, 0]).setEmissiveTexture(null)
+  if (m.getName() !== 'EXT_RIM') m.setNormalTexture(null)
 }
 
 root.listScenes().forEach(s => s.dispose()); root.listNodes().forEach(n => n.dispose()); root.listMeshes().forEach(m => m.dispose())
@@ -62,17 +93,16 @@ const scene = doc.createScene('car'), buffer = root.listBuffers()[0]
 const accessor = (type, a) => doc.createAccessor().setType(type).setArray(new Float32Array(a)).setBuffer(buffer)
 for (const [part, materials] of Object.entries(parts)) {
   const mesh = doc.createMesh(part)
-  for (const [material, d] of materials) {
-    const prim = doc.createPrimitive().setMaterial(material).setAttribute('POSITION', accessor('VEC3', d.p)).setAttribute('NORMAL', accessor('VEC3', d.n)).setAttribute('TEXCOORD_0', accessor('VEC2', d.uv))
+  for (const [m, d] of materials) {
+    const prim = doc.createPrimitive().setMaterial(m).setAttribute('POSITION', accessor('VEC3', d.p)).setAttribute('NORMAL', accessor('VEC3', d.n))
+    if (m.getBaseColorTexture() || m.getNormalTexture()) prim.setAttribute('TEXCOORD_0', accessor('VEC2', d.uv))
     weldPrimitive(prim)
-    if (['side', 'tread.002'].includes(material.getName())) simplifyPrimitive(prim, { simplifier: MeshoptSimplifier, ratio: 0.3, error: 0.002 })
+    if (KEEP[m.getName()] < 1) simplifyPrimitive(prim, { simplifier: MeshoptSimplifier, ratio: KEEP[m.getName()], error: m.getName() === 'EXT_Carpaint_Inst' ? 0.0003 : 0.0015, lockBorder: part === 'cover' || m.getName() === 'EXT_Carpaint_Inst' })
     mesh.addPrimitive(prim)
   }
   scene.addChild(doc.createNode(part).setMesh(mesh).setTranslation(PIVOTS[part]))
 }
-for (const m of root.listMaterials()) m.setExtension('KHR_materials_specular', null)
 
-await doc.transform(prune(), dedup(), textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [2048, 2048], quality: 82 }), meshopt({ encoder: MeshoptEncoder, level: 'high' }))
+await doc.transform(prune(), dedup(), textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [1024, 1024], quality: 80, pattern: /^(?!.*Carpaint)/ }), meshopt({ encoder: MeshoptEncoder, level: 'high' }))
 await io.write(output, doc)
-const count = root.listMeshes().map(m => `${m.getName()} ${m.listPrimitives().reduce((n, p) => n + p.getIndices().getCount() / 3, 0)}`)
-console.log(count.join('\n'))
+for (const m of root.listMeshes()) console.log(m.getName(), m.listPrimitives().reduce((n, p) => n + p.getIndices().getCount() / 3, 0), m.listPrimitives().map(p => p.getMaterial().getName()).join(' '))

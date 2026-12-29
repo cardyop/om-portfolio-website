@@ -1,0 +1,116 @@
+// The scroll story: camera positions and effects for each section. The words live in portfolio.ts.
+//
+// The car is life size, in metres: x is its left side, y is up, z is forwards. The ground is y = 0,
+// the front axle is at z = 1.2 and the rear axle at z = -1.4.
+import { portfolio, type Project } from './portfolio'
+
+export type Vec3 = [number, number, number]
+
+/** Everything on the stage that scrolling can change. 0 is off and 1 is fully on, unless noted. */
+export interface Effects {
+  /** How far the garage lights and headlights have come on */ lights: number
+  /** Lines of air flowing over the body */ airflow: number
+  /** Engine cover lifted away */ cover: number
+  /** Engine raised out of the car */ engine: number
+  /** Turns per second of the wheels */ spin: number
+  /** How fast the track rushes past */ speed: number
+  /** Darkens the car behind text */ dim: number
+  /** The finish line has reached the car */ finish: number
+}
+
+/** `at` runs from 0 (section arrives) to 1 (section starts to leave). `shift` moves the car on screen, as a share of its size: right, up. */
+export interface Shot { at: number; position: Vec3; target: Vec3; fov: number; shift?: [number, number] }
+/** Reaches these values at `at`, taking `over` screen heights of scrolling to get there. */
+export interface Cue { at: number; over: number; set: Partial<Effects> }
+
+export type Kind = 'hero' | 'about' | 'skills' | 'project' | 'experience' | 'contact'
+export interface Story {
+  id: string
+  kind: Kind
+  /** Name in the progress rail */
+  nav: string
+  /** Which part of the screen the text uses. The car is moved to the other part. */
+  side: 'left' | 'right' | 'bottom' | 'full'
+  /** Length in screen heights, on desktop and on mobile */
+  length: [number, number]
+  shots: Shot[]
+  cues?: Cue[]
+  /** The moment shown when the visitor prefers reduced motion */
+  still: number
+  project?: Project
+  /** Which lap this project is, counting from 1 */
+  lap?: number
+}
+
+const { bio, skills, projects, experience } = portfolio
+const slug = (name: string) => `project-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`
+
+/** Each project is a lap: the car stays small at the bottom and crosses the screen as you scroll. */
+const lap = (project: Project, i: number): Story => ({
+  id: slug(project.name), kind: 'project', nav: project.name, side: 'full', length: [2.2, 1.9], still: 0.5, project, lap: i + 1,
+  shots: [
+    { at: 0, position: [-13, 1, 0], target: [0, 0.6, 0], fov: 30, shift: [-0.36, -0.38] },
+    { at: 1, position: [-13, 1, 0], target: [0, 0.6, 0], fov: 30, shift: [0.36, -0.38] },
+  ],
+  cues: i === 0 ? [{ at: 0, over: 0.7, set: { speed: 0.55, spin: 5, dim: 0.35 } }] : undefined,
+})
+
+const all: (Story | false)[] = [
+  {
+    id: 'top', kind: 'hero', nav: 'Start', side: 'bottom', length: [2.1, 1.7], still: 1,
+    shots: [
+      { at: 0, position: [4.9, 0.7, 5.6], target: [0, 0.5, 0], fov: 32 },
+      { at: 1, position: [4.2, 0.95, 5.9], target: [0, 0.5, 0], fov: 32 },
+    ],
+    cues: [{ at: 0.7, over: 0.75, set: { lights: 1 } }],
+  },
+  !!bio && {
+    id: 'about', kind: 'about', nav: 'About', side: 'left', length: [2.2, 1.8], still: 0.4,
+    shots: [
+      { at: 0, position: [-3.6, 0.7, 4.6], target: [0, 0.55, 0.9], fov: 34 },
+      { at: 1, position: [-5.0, 0.8, 0.8], target: [0, 0.55, 0.1], fov: 38 },
+    ],
+    cues: [{ at: 0.1, over: 0.5, set: { airflow: 1 } }, { at: 1.2, over: 0.4, set: { airflow: 0 } }],
+  },
+  skills.length > 0 && {
+    id: 'skills', kind: 'skills', nav: 'Skills', side: 'right', length: [2.8, 2.3], still: 0.8,
+    shots: [
+      { at: 0, position: [3.2, 2.2, -3.4], target: [0, 0.8, -0.9], fov: 34 },
+      { at: 0.4, position: [2.6, 2.2, -2.9], target: [0, 1.05, -1.05], fov: 34 },
+      { at: 1, position: [3.0, 2.0, 0.6], target: [0, 1.05, -1.05], fov: 34 },
+    ],
+    cues: [
+      { at: 0.25, over: 0.6, set: { cover: 1 } }, { at: 0.42, over: 0.5, set: { engine: 1 } },
+      { at: 1.2, over: 0.35, set: { engine: 0 } }, { at: 1.35, over: 0.3, set: { cover: 0 } },
+    ],
+  },
+  ...projects.map(lap),
+  experience.length > 0 && {
+    id: 'experience', kind: 'experience', nav: 'Experience', side: 'bottom', length: [3, 2.6], still: 0.5,
+    shots: [
+      { at: 0, position: [-7.4, 0.9, -1.2], target: [0, 0.5, 0], fov: 32 },
+      { at: 1, position: [-7.4, 0.9, 1.4], target: [0, 0.5, 0], fov: 32 },
+    ],
+    cues: [{ at: 0.1, over: 0.5, set: { dim: 0.6 } }],
+  },
+  {
+    id: 'contact', kind: 'contact', nav: 'Contact', side: 'bottom', length: [1.6, 1.5], still: 1,
+    shots: [
+      { at: 0, position: [-5.4, 1.3, 6.4], target: [0, 0.5, 0.2], fov: 32 },
+      { at: 1, position: [-4.6, 1.2, 6.6], target: [0, 0.5, 0.2], fov: 32 },
+    ],
+    cues: [{ at: 0.75, over: 1.1, set: { speed: 0, spin: 0, finish: 1, dim: 0 } }],
+  },
+]
+
+export const STORY = all.filter(s => !!s)
+
+/** The menu: one entry for all the projects together. */
+export const MENU = STORY.filter(s => s.kind !== 'hero' && (s.kind !== 'project' || s.lap === 1)).map(s => ({ id: s.id, kind: s.kind, label: s.kind === 'project' ? 'Projects' : s.nav }))
+export const FIRST_PROJECT = STORY.find(s => s.kind === 'project')?.id
+
+export const CREDIT = {
+  title: 'Ferrari 296 GT3 Verstappen.com Racing', author: 'VTX',
+  url: 'https://sketchfab.com/3d-models/ferrari-296-gt3-verstappencom-racing-185d2643d08d4a49b07591febefc80fc',
+  licence: 'CC BY-NC-SA 4.0', licenceUrl: 'https://creativecommons.org/licenses/by-nc-sa/4.0/',
+}

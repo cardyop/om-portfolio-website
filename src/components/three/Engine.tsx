@@ -6,7 +6,7 @@ const DARK = { color: '#26262a', roughness: 0.5, metalness: 0.7 }
 const RED = { color: '#b3140b', roughness: 0.45, metalness: 0.3 }
 const CYLINDERS = [-0.195, -0.065, 0.065, 0.195]
 
-/** An illustrated 90 degree V8, built from simple shapes. The downloaded car has no engine. */
+/** An illustrated 90 degree V8, built from simple shapes. The downloaded car has no engine inside. */
 export default function Engine() {
   const pipes = useMemo(() => [1, -1].flatMap(side => CYLINDERS.map((z, i) => {
     const p = (x: number, y: number, dz: number) => new THREE.Vector3(side * x, y, dz)
@@ -14,7 +14,7 @@ export default function Engine() {
   })), [])
 
   return (
-    <group position={[0, 0.34, -0.72]}>
+    <group position={[0, 0.5, -1.1]}>
       <mesh position={[0, -0.06, 0]} castShadow><boxGeometry args={[0.24, 0.2, 0.54]} /><meshStandardMaterial {...DARK} /></mesh>
       <mesh position={[0, -0.17, 0]}><boxGeometry args={[0.17, 0.05, 0.5]} /><meshStandardMaterial {...METAL} /></mesh>
       {[1, -1].map(side => (

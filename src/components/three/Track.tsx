@@ -8,7 +8,7 @@ const LENGTH = 60
 
 /** The garage floor, and the streaks that turn it into a track once the car launches. */
 export default function Track({ mobile }: { mobile: boolean }) {
-  const streaks = useRef<THREE.InstancedMesh>(null!), count = mobile ? 70 : 170
+  const streaks = useRef<THREE.InstancedMesh>(null!), line = useRef<THREE.Mesh>(null!), count = mobile ? 70 : 170
   const { data, dummy } = useMemo(() => {
     let seed = 7
     const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
@@ -16,13 +16,21 @@ export default function Track({ mobile }: { mobile: boolean }) {
       dummy: new THREE.Object3D(),
       data: Array.from({ length: count }, (_, i) => {
         const ground = i % 3 !== 0, side = random() > 0.5 ? 1 : -1
-        return { x: ground ? side * (1.05 + random() * 5) : side * (4 + random() * 6), y: ground ? 0.012 : 0.4 + random() * 3.4, z: (random() - 0.5) * LENGTH, pace: 0.75 + random() * 0.5, size: 0.5 + random(), red: random() > 0.72 }
+        return { x: ground ? side * (1.05 + random() * 5) : 4 + random() * 6, y: ground ? 0.012 : 0.4 + random() * 3.4, z: (random() - 0.5) * LENGTH, pace: 0.75 + random() * 0.5, size: 0.5 + random(), red: random() > 0.72 }
       }),
     }
   }, [count])
   const colors = useMemo(() => new Float32Array(data.flatMap(d => (d.red ? [1.5, 0.16, 0.06] : [0.9, 0.86, 0.82]))), [data])
 
+  const checks = useMemo(() => {
+    const texture = new THREE.DataTexture(new Uint8Array([232, 226, 218, 255, 14, 13, 13, 255, 14, 13, 13, 255, 232, 226, 218, 255]), 2, 2)
+    texture.wrapS = texture.wrapT = THREE.RepeatWrapping; texture.repeat.set(10, 1); texture.colorSpace = THREE.SRGBColorSpace; texture.needsUpdate = true
+    return texture
+  }, [])
+
   useFrame((_, delta) => {
+    line.current.visible = stage.finish > 0.01
+    line.current.position.z = 2.75 + (1 - stage.finish) * 34 // rolls in and stops just ahead of the nose
     const mesh = streaks.current, speed = stage.speed
     mesh.visible = speed > 0.01
     if (!mesh.visible) return
@@ -44,6 +52,10 @@ export default function Track({ mobile }: { mobile: boolean }) {
         {mobile
           ? <meshStandardMaterial color="#171514" roughness={1} metalness={0} envMapIntensity={0.15} />
           : <MeshReflectorMaterial resolution={512} blur={[280, 90]} mixBlur={1} mixStrength={5} mirror={0.55} depthScale={0.9} minDepthThreshold={0.3} maxDepthThreshold={1.3} color="#121010" roughness={1} metalness={0} envMapIntensity={0.12} />}
+      </mesh>
+      <mesh ref={line} rotation-x={-Math.PI / 2} position-y={0.008} visible={false}>
+        <planeGeometry args={[9, 0.9]} />
+        <meshStandardMaterial map={checks} roughness={0.9} transparent opacity={0.85} />
       </mesh>
       <instancedMesh ref={streaks} args={[undefined, undefined, count]} frustumCulled={false}>
         <boxGeometry><instancedBufferAttribute attach="attributes-color" args={[colors, 3]} /></boxGeometry>

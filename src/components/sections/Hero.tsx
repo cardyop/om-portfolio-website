@@ -1,13 +1,23 @@
-import type { SectionProps } from '.'
-import Section from './Section'
+import { portfolio } from '../../data/portfolio'
+import { FIRST_PROJECT } from '../../data/story'
+import Section, { Body, PRIMARY, SECONDARY, type SectionProps } from './Section'
 
-export default function Hero(props: SectionProps) {
+export default function Hero({ goTo, ...props }: SectionProps) {
+  const { name, role, intro, location } = portfolio, work = FIRST_PROJECT
   return (
-    <Section {...props} hero>
-      <p className="mt-8 short:mt-3 flex items-center gap-4 text-sm text-soft">
-        <span aria-hidden className="relative block h-10 w-px overflow-hidden bg-paper/20"><span className="cue absolute inset-0 bg-racing" /></span>
-        Scroll to turn on the lights
-      </p>
+    <Section {...props}>
+      <div className="md:grid md:grid-cols-12 md:items-end md:gap-6">
+        <h1 id="top-title" className="headline-hero md:col-span-7">{name}</h1>
+        <div className="mt-4 md:col-span-5 md:mt-0">
+          {role && <p className="mb-2 text-xl font-bold md:text-2xl">{role}</p>}
+          {intro && <Body>{intro}</Body>}
+          {location && <p className="mt-2 text-sm text-soft">{location}</p>}
+        </div>
+      </div>
+      <div className="mt-6 flex flex-wrap gap-3 md:mt-8 short:mt-3">
+        {work && <button onClick={() => goTo(work)} className={PRIMARY}>View my work</button>}
+        <button onClick={() => goTo('contact')} className={SECONDARY}>Contact me</button>
+      </div>
     </Section>
   )
 }

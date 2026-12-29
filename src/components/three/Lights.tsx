@@ -11,7 +11,7 @@ export default function Lights({ mobile }: { mobile: boolean }) {
   const scene = useThree(s => s.scene), key = useRef<THREE.SpotLight>(null!), rim = useRef<THREE.DirectionalLight>(null!), tubes = useRef<(THREE.MeshBasicMaterial | null)[]>([])
 
   useFrame(() => {
-    const on = stage.lights * (1 - stage.dim * 0.55)
+    const on = stage.lights * (1 - stage.dim * 0.6)
     scene.environmentIntensity = 0.015 + on * 0.85
     key.current.intensity = on * 95
     key.current.position.x = THREE.MathUtils.clamp(stage.px, -1, 1) * 3.2 // always lights the side we look at

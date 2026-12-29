@@ -1,12 +1,12 @@
-import { SITE } from '../../data/sections'
+import { CREDIT } from '../../data/story'
+import { External } from '../sections/Section'
 
+/** The model's licence requires this credit, its original title included. */
 export default function Footer() {
+  const link = 'underline underline-offset-2 hover:text-paper'
   return (
-    <footer className="flex flex-wrap gap-x-8 gap-y-2 border-t border-paper/20 pt-4 text-xs leading-5 text-soft">
-      <p className="mr-auto">{SITE.disclaimer}</p>
-      <p>
-        <a className="underline underline-offset-2 hover:text-paper" href={SITE.modelUrl} target="_blank" rel="noreferrer">“2008 Ferrari F2008”</a> by {SITE.modelAuthor}, <a className="underline underline-offset-2 hover:text-paper" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>, split into moving parts and compressed.
-      </p>
+    <footer className="border-t border-paper/20 pt-4 text-xs leading-5 text-soft short:pt-2 short:leading-4">
+      <p>3D car: <External className={link} href={CREDIT.url}>“{CREDIT.title}”</External> by {CREDIT.author}, <External className={link} href={CREDIT.licenceUrl}>{CREDIT.licence}</External>, repainted and simplified. This site has no connection to the car’s maker or any racing team.</p>
     </footer>
   )
 }

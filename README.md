@@ -1,6 +1,6 @@
-# F2008
+# Portfolio
 
-A one-page, scroll-driven look around the Ferrari F2008. Unofficial fan project, not affiliated with Ferrari or Formula 1.
+A one-page portfolio with a scroll-driven 3D race car.
 
 ```bash
 npm install
@@ -8,35 +8,41 @@ npm run dev      # work on it
 npm run build    # finished site, in dist/
 ```
 
-## Section plan
+## Fill in your details
 
-| | Section | What the scroll does |
-|---|---|---|
-| 1 | Start | Dark garage; the lights come on one by one |
-| 2 | Aerodynamics | Camera drops to the front wing, air flows over the car |
-| 3 | Power unit | Engine cover lifts, the engine rises, specs appear one at a time |
-| 4 | Cockpit | From above, down into the driver's view |
-| 5 | Tyres and brakes | Front wheel spins and slides off, the disc glows |
-| 6 | Speed | The car launches and a counter climbs |
-| 7 | Heritage | Vertical scroll moves a sideways timeline |
-| 8 | Finish | Wide shot, buttons and credits |
+Everything about you is in `src/data/portfolio.ts`. Lines marked `MISSING` are still empty, and whatever is empty is hidden: no bio means no About section and no About link. For a project picture, put a 1280 by 800 image in `public/projects`. For a CV, put the PDF in `public` and write `'/cv.pdf'`.
+
+After changing your name or role, retake the picture shown when the site is shared (`public/share.jpg`, 1200 by 630).
+
+## The story
+
+| Section | What the scroll does |
+|---|---|
+| Start | Headlights, then the garage lights, reveal the car |
+| About | The camera moves along the car's side |
+| Skills | The engine cover lifts and the skills appear in groups |
+| Projects | One lap each: the car crosses the bottom of the screen |
+| Experience | A sideways timeline |
+| Contact | The car stops at the finish line |
+
+"View my work" and "Projects" jump straight there, without playing the animation.
 
 ## Files
 
-- `src/data/sections.ts`: all text, specs, camera positions and effects. Start here.
-- `src/lib/stage.ts`: turns that data into one timeline
-- `src/hooks`: scrolling, reduced motion
-- `src/components/layout`, `sections`, `three`: page frame, text, 3D scene
-- `scripts/prepare-model.mjs`: makes `public/models/f1-car.glb` from the Sketchfab download (`npm run model -- path/to/file.glb`)
+- `src/data/portfolio.ts`: your words
+- `src/data/story.ts`: camera positions and effects
+- `src/lib/stage.ts`: turns the story into one timeline
+- `src/components`: `sections` (text), `three` (3D scene), `layout` (menu, rail, credits)
+- `scripts/prepare-model.mjs`: repaints and shrinks the downloaded car (`npm run model -- path/to/file.glb`)
 
-If the model is missing, a simple placeholder car is shown.
+The first version, about the Ferrari F2008, is the first commit in this folder's Git history.
 
-## What is real and what is illustrated
+## The car and its licence
 
-The race and car facts were checked against Wikipedia's articles on the Ferrari F2008, Scuderia Ferrari, the 2008 season and the 1951 British Grand Prix. The engine, airflow lines, brake glow and speed counter are illustrations, and the page says so.
+"Ferrari 296 GT3 Verstappen.com Racing" by VTX, [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/): https://sketchfab.com/3d-models/ferrari-296-gt3-verstappencom-racing-185d2643d08d4a49b07591febefc80fc
 
-The brief asked for the camera to pass over a halo. The 2008 car had none, so that shot goes straight over the cockpit.
+- The credit in the footer has to stay, with its original title.
+- **Non-commercial use only.** Swap the car if the site is used to sell something.
+- The changed model (`public/models/car.glb`: logos removed, repainted, simplified) is shared under the same licence.
 
-## Credit
-
-"2008 Ferrari F2008" by Dave Love SketchFab, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), split into parts and compressed: https://sketchfab.com/3d-models/2008-ferrari-f2008-0476bd73b8d84e0e99d5197140bc22d6. The licence requires this credit to stay. It covers the model only, not the logos and trademarks on the car.
+The engine is an illustration made from simple shapes.
