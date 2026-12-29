@@ -8,7 +8,7 @@ const TUBES = [4.6, 2.3, 0, -2.3, -4.6]
 
 /** The garage: one light behind the car draws its outline, then the tubes overhead come on one by one. */
 export default function Lights({ mobile }: { mobile: boolean }) {
-  const scene = useThree(s => s.scene), key = useRef<THREE.SpotLight>(null!), rim = useRef<THREE.DirectionalLight>(null!), tubes = useRef<(THREE.MeshBasicMaterial | null)[]>([])
+  const scene = useThree(s => s.scene), key = useRef<THREE.SpotLight>(null!), rim = useRef<THREE.DirectionalLight>(null!), tubes = useRef<(THREE.MeshBasicMaterial | null)[]>([]), drawn = useRef('')
 
   useFrame(() => {
     const on = stage.lights * (1 - stage.dim * 0.6)
@@ -16,6 +16,10 @@ export default function Lights({ mobile }: { mobile: boolean }) {
     key.current.intensity = on * 95
     key.current.position.x = THREE.MathUtils.clamp(stage.px, -1, 1) * 3.2 // always lights the side we look at
     key.current.position.z = THREE.MathUtils.clamp(stage.pz, -1, 1) * 3.4
+    // The shadow is only drawn again when the light or the shape of the car has changed.
+    const shape = [key.current.position.x, key.current.position.z, stage.cover, stage.engine].map(v => v.toFixed(1)).join()
+    key.current.shadow.autoUpdate = false
+    if (shape !== drawn.current) { drawn.current = shape; key.current.shadow.needsUpdate = true }
     rim.current.intensity = 1.5 - stage.lights * 1.15 // draws the outline while it is dark
     TUBES.forEach((_, i) => {
       const step = THREE.MathUtils.clamp(stage.lights * (TUBES.length + 1) - i, 0, 1), flicker = step > 0.15 && step < 0.6 ? 0.45 + 0.55 * Math.sign(Math.sin(step * 70)) : step

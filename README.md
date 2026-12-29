@@ -30,6 +30,10 @@ After changing your name or role, retake the picture shown when the site is shar
 
 "View my work" and "Projects" jump straight there, without playing the animation.
 
+## Speed
+
+The scene draws as fast as the screen refreshes (60, 120 or more times a second), only while something moves. If a computer cannot keep up, the 3D picture gets slightly less sharp by itself; text never does.
+
 ## Files
 
 - `src/data/portfolio.ts`: your words

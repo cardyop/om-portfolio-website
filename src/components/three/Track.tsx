@@ -1,4 +1,3 @@
-import { MeshReflectorMaterial } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
 import { useMemo, useRef } from 'react'
 import * as THREE from 'three'
@@ -49,9 +48,7 @@ export default function Track({ mobile }: { mobile: boolean }) {
     <>
       <mesh rotation-x={-Math.PI / 2} receiveShadow>
         <planeGeometry args={[70, 70]} />
-        {mobile
-          ? <meshStandardMaterial color="#171514" roughness={1} metalness={0} envMapIntensity={0.15} />
-          : <MeshReflectorMaterial resolution={512} blur={[280, 90]} mixBlur={1} mixStrength={5} mirror={0.55} depthScale={0.9} minDepthThreshold={0.3} maxDepthThreshold={1.3} color="#121010" roughness={1} metalness={0} envMapIntensity={0.12} />}
+        <meshStandardMaterial color="#171514" roughness={1} metalness={0} envMapIntensity={0.15} />
       </mesh>
       <mesh ref={line} rotation-x={-Math.PI / 2} position-y={0.008} visible={false}>
         <planeGeometry args={[9, 0.9]} />
