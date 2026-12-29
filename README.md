@@ -1,11 +1,14 @@
 # Portfolio
 
+**Live:** https://cardyop.github.io/om-portfolio-website/
+
 A one-page portfolio with a scroll-driven 3D race car.
 
 ```bash
 npm install
 npm run dev      # work on it
 npm run build    # finished site, in dist/
+npm run publish-site   # build it and put it online
 ```
 
 ## Fill in your details

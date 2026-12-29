@@ -67,7 +67,7 @@ export const portfolio: Portfolio = {
   github: 'https://github.com/cardyop',
   linkedin: 'https://www.linkedin.com/in/om-prakash-ojha-0a9679282/',
   cv: '', // left out for now: your resume shows your phone number and address
-  siteUrl: '', // fill in when the site has an address
+  siteUrl: 'https://cardyop.github.io/om-portfolio-website',
 
   // Best first. Everything here comes from the projects' own GitHub pages.
   projects: [

@@ -1,6 +1,6 @@
 import type { Object3D } from 'three'
 
-const URL = '/models/car.glb'
+const URL = `${import.meta.env.BASE_URL}models/car.glb`
 
 /** Downloads the car while reporting real progress from 0 to 1. Gives null if there is no usable model. */
 export async function loadModel(onProgress: (share: number) => void): Promise<Object3D | null> {

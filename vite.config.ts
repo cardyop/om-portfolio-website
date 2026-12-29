@@ -21,4 +21,5 @@ const details = (): Plugin => ({
   },
 })
 
-export default defineConfig({ plugins: [react(), tailwindcss(), details()], build: { chunkSizeWarningLimit: 1500 } })
+// Relative paths, so the site works from any folder, such as cardyop.github.io/om-portfolio-website/
+export default defineConfig({ base: './', plugins: [react(), tailwindcss(), details()], build: { chunkSizeWarningLimit: 1500 } })

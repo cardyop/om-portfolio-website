@@ -9,7 +9,7 @@ export default function ProjectLap({ goTo: _, ...props }: SectionProps) {
       <article className="grid gap-x-10 gap-y-4 small:gap-y-2 md:grid-cols-12 short:grid-cols-12 short:gap-x-6">
         <div className="md:order-2 md:col-span-7 short:order-2 short:col-span-6">
           {p.screenshot
-            ? <img src={p.screenshot} alt={`${p.name} on screen`} width={1280} height={800} loading="lazy" className="aspect-[2/1] small:aspect-[7/2] w-full border border-paper/15 object-cover object-top md:aspect-[16/10] md:max-h-[56vh] short:max-h-[62vh]" />
+            ? <img src={import.meta.env.BASE_URL + p.screenshot.slice(1)} alt={`${p.name} on screen`} width={1280} height={800} loading="lazy" className="aspect-[2/1] small:aspect-[7/2] w-full border border-paper/15 object-cover object-top md:aspect-[16/10] md:max-h-[56vh] short:max-h-[62vh]" />
             : p.quote && (
               <blockquote className="flex aspect-[2/1] small:aspect-auto small:py-2 w-full flex-col justify-center gap-1 border border-paper/15 bg-paper/5 px-6 md:aspect-[16/10] md:max-h-[56vh] md:gap-3 md:px-12 short:max-h-[62vh]">
                 {p.quote.map((line, i) => <p key={line} className={`text-xl small:text-base leading-tight font-extrabold tracking-tight [font-stretch:125%] md:text-4xl short:text-lg ${i === 0 || i === p.quote!.length - 1 ? 'text-racing' : ''}`}>“{line}”</p>)}
