@@ -49,7 +49,7 @@ The first version, about the Ferrari F2008, is the first commit in this folder's
 
 ## The race
 
-Two classes, as in endurance racing. Our car hunts down GT3 cars: it tucks in behind, pulls out late and passes door to door, sometimes between two at once. Hypercars come from behind, much faster, and thread through everybody. There are ten other cars, but never more than five on the road at once, ours included, and four on phones. `src/lib/race.ts` holds the plan, the speeds and the lanes, `StartLine.tsx` the grid and red lights, `Heat.tsx` the smoke, sparks and flames, and `Effects.tsx` the motion blur.
+Two classes, as in endurance racing. Our car hunts down GT3 cars: it tucks in behind, pulls out late and passes door to door, sometimes between two at once. Hypercars come from behind, much faster, and thread through everybody. There are ten other cars, but never more than five on the road at once, ours included, and four on phones; they come out of the haze and fade back into it. `src/lib/race.ts` holds the plan, the speeds and the lanes, `StartLine.tsx` the grid and red lights, `Heat.tsx` the smoke, sparks and flames, and `Effects.tsx` the motion blur.
 
 `npm run rivals` makes the files in `public/models/rivals` from the originals in Downloads, and a lighter one of each in `lite`. `npm run model -- --lite` makes the lighter main car.
 
