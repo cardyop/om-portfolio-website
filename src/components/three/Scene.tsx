@@ -6,6 +6,7 @@ import Airflow from './Airflow'
 import CameraRig from './CameraRig'
 import Car from './Car'
 import Effects from './Effects'
+import Headlights from './Headlights'
 import Lights from './Lights'
 import Track from './Track'
 
@@ -64,15 +65,16 @@ export default function Scene({ model, mobile, still, onReady }: { model: THREE.
   return (
     <Canvas
       frameloop="demand" dpr={dpr} shadows={mobile ? false : 'percentage'}
-      camera={{ near: 0.03, far: 60, fov: 30 }} gl={{ antialias: mobile, powerPreference: 'high-performance' }}
+      camera={{ near: 0.1, far: 260, fov: 30 }} gl={{ antialias: mobile, powerPreference: 'high-performance' }}
       onCreated={({ gl }) => { gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = 1.05 }}
     >
-      <color attach="background" args={['#0b0a0a']} />
-      <fog attach="fog" args={['#0b0a0a', 11, 26]} />
+      <color attach="background" args={['#07080b']} />
+      <fog attach="fog" args={['#0c0f15', 20, 150]} />
       <KeepPace start={dpr} />
       <CameraRig />
       <Lights mobile={mobile} />
       <Car model={model} />
+      <Headlights />
       <Airflow mobile={mobile} />
       <Track mobile={mobile} />
       {!mobile && <Effects />}

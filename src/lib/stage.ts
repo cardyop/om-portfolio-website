@@ -45,10 +45,10 @@ export function buildStageTimeline(mobile: boolean) {
   for (let i = 1; i < frames.length; i++) {
     const [a, b] = [frames[i - 1], frames[i]]
     if (a.kind === 'project' && b.kind === 'project' && a.section !== b.section) {
-      // The next lap: the car leaves on the right and comes back in on the left.
-      const middle = (a.time + b.time) / 2
-      move({ shiftX: a.view.shiftX }, { shiftX: 0.75 }, a.time, middle, 'power1.in')
-      move({ shiftX: -0.75 }, { shiftX: b.view.shiftX }, middle + 0.002, b.time, 'power1.out')
+      // The next lap: while the words are away, the car comes up to the middle and the whole straight opens ahead of it.
+      const middle = (a.time + b.time) / 2, open = { ...a.view, py: 1.75, shiftX: 0, shiftY: -0.12 }
+      move(a.view, open, a.time, middle, 'sine.inOut')
+      move(open, b.view, middle, b.time, 'sine.inOut')
     } else move(a.view, b.view, a.time, b.time, a.kind === 'project' && b.kind === 'project' ? 'none' : a.section === b.section ? 'sine.inOut' : 'power2.inOut')
   }
 

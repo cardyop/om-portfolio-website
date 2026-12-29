@@ -17,8 +17,9 @@ export default function CameraRig() {
     offset.multiplyScalar(close ? 1 : 1 + (narrow - 1) * 0.62)
     camera.position.copy(target).add(offset)
     camera.position.y = Math.max(0.12, camera.position.y)
+    camera.position.x = THREE.MathUtils.clamp(camera.position.x, -11.8, 12.2) // stays between the barriers
     camera.lookAt(target)
-    if (scene.fog instanceof THREE.Fog) { scene.fog.near = offset.length() + 4; scene.fog.far = offset.length() + 18 }
+    if (scene.fog instanceof THREE.Fog) { scene.fog.near = offset.length() + 10; scene.fog.far = offset.length() + 135 }
     camera.fov = Math.min(78, stage.fov * (close ? 1 + (narrow - 1) * 0.14 : 1))
     camera.setViewOffset(size.width, size.height, -stage.shiftX * size.width, stage.shiftY * size.height, size.width, size.height)
     camera.updateProjectionMatrix()

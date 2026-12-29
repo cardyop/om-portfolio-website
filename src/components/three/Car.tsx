@@ -13,14 +13,24 @@ const FINISH: Record<string, { roughness: number; metalness: number; env?: numbe
   EXT_RIM: { roughness: 0.38, metalness: 0.75 }, MI_Tyre_Flex_Dry_L: { roughness: 0.9, metalness: 0, env: 0.6 }, EXT_Disc: { roughness: 0.4, metalness: 0.8 },
 }
 
+/** The paint gives off a little of its own colour, and a cool light runs along its edges. */
+function glow(material: THREE.MeshStandardMaterial) {
+  material.emissive.set('#ffffff'); material.emissiveMap = material.map; material.emissiveIntensity = 0
+  material.onBeforeCompile = shader => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      totalEmissiveRadiance += emissive * vec3(0.35, 0.6, 1.0) * pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 3.0) * 0.8;`)
+  }
+}
+
 function prepare(model: THREE.Object3D) {
-  const lamps = { front: [] as THREE.MeshStandardMaterial[], rear: [] as THREE.MeshStandardMaterial[] }
+  const lamps = { front: [] as THREE.MeshStandardMaterial[], rear: [] as THREE.MeshStandardMaterial[], paint: [] as THREE.MeshStandardMaterial[] }
   model.traverse(object => {
     if (!(object instanceof THREE.Mesh)) return
     object.castShadow = true
     const material = object.material as THREE.MeshStandardMaterial, finish = FINISH[material.name]
     if (finish) { material.roughness = finish.roughness; material.metalness = finish.metalness; material.envMapIntensity = finish.env ?? 1 }
     if (material.map) material.map.anisotropy = 8
+    if (material.name === 'EXT_Carpaint_Inst') { glow(material); lamps.paint.push(material) }
     if (material.name === 'EXT_Emissive_Light_Front') { material.emissive.set('#dfeaff'); lamps.front.push(material) }
     if (material.name === 'EXT_Emissive_Light_Rear') { material.emissive.set('#ff1a0c'); lamps.rear.push(material) }
   })
@@ -47,9 +57,10 @@ export default function Car({ model, ...props }: { model: THREE.Object3D | null 
     for (const name of Object.keys(WHEELS)) { const wheel = part(name); if (wheel) wheel.rotation.x += turn }
     engine.current.position.y = stage.engine * 0.5
     engine.current.visible = stage.cover > 0.01
-    const on = THREE.MathUtils.smoothstep(stage.lights, 0.05, 0.3) // headlights first, then the garage
+    const on = THREE.MathUtils.smoothstep(stage.lights, 0.05, 0.3) // headlights first, then the floodlights
     car?.lamps.front.forEach(m => { m.emissiveIntensity = on * 2.6 })
     car?.lamps.rear.forEach(m => { m.emissiveIntensity = on * 1.5 })
+    car?.lamps.paint.forEach(m => { m.emissiveIntensity = on * 0.2 })
     // Rolling at speed, the whole car trembles slightly.
     root.current.position.y = stage.speed * Math.sin(performance.now() / 23) * 0.0025
   })

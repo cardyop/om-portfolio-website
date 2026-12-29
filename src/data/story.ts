@@ -8,7 +8,7 @@ export type Vec3 = [number, number, number]
 
 /** Everything on the stage that scrolling can change. 0 is off and 1 is fully on, unless noted. */
 export interface Effects {
-  /** How far the garage lights and headlights have come on */ lights: number
+  /** How far the headlights and floodlights have come on */ lights: number
   /** Lines of air flowing over the body */ airflow: number
   /** Engine cover lifted away */ cover: number
   /** Engine raised out of the car */ engine: number
@@ -45,14 +45,14 @@ export interface Story {
 const { bio, skills, projects, experience } = portfolio
 const slug = (name: string) => `project-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`
 
-/** Each project is a lap: the car stays small at the bottom and crosses the screen as you scroll. */
+/** Each project is a lap: seen from behind, the car drives straight on below the words. */
 const lap = (project: Project, i: number): Story => ({
   id: slug(project.name), kind: 'project', nav: project.name, side: 'full', length: [2.2, 1.9], still: 0.5, project, lap: i + 1,
   shots: [
-    { at: 0, position: [-10, 1, 0], target: [0, 0.6, 0], fov: 30, shift: [-0.36, -0.3] },
-    { at: 1, position: [-10, 1, 0], target: [0, 0.6, 0], fov: 30, shift: [0.36, -0.3] },
+    { at: 0, position: [0, 2.1, -9.6], target: [0, 0.75, 1], fov: 34, shift: [0.1, -0.28] },
+    { at: 1, position: [0, 2.1, -9.0], target: [0, 0.75, 1], fov: 34, shift: [0.1, -0.28] },
   ],
-  cues: i === 0 ? [{ at: 0, over: 0.7, set: { speed: 0.55, spin: 5, dim: 0.1 } }] : undefined,
+  cues: i === 0 ? [{ at: 0, over: 0.7, set: { speed: 0.9, spin: 6, dim: 0.1 } }] : undefined,
 })
 
 const all: (Story | false)[] = [
@@ -68,9 +68,9 @@ const all: (Story | false)[] = [
     id: 'about', kind: 'about', nav: 'About', side: 'left', length: [2.2, 1.8], still: 0.4,
     shots: [
       { at: 0, position: [-3.6, 0.7, 4.6], target: [0, 0.55, 0.9], fov: 34 },
-      { at: 1, position: [-5.0, 0.8, 0.8], target: [0, 0.55, 0.1], fov: 38 },
+      { at: 1, position: [-4.6, 0.85, 2.4], target: [0, 0.55, 0.4], fov: 38 },
     ],
-    cues: [{ at: 0.1, over: 0.5, set: { airflow: 1 } }, { at: 1.2, over: 0.4, set: { airflow: 0 } }],
+    cues: [{ at: 0.1, over: 0.5, set: { airflow: 1, speed: 0.5, spin: 5 } }, { at: 1.2, over: 0.4, set: { airflow: 0, speed: 0, spin: 0 } }],
   },
   skills.length > 0 && {
     id: 'skills', kind: 'skills', nav: 'Skills', side: 'right', length: [2.8, 2.3], still: 0.8,
@@ -88,15 +88,15 @@ const all: (Story | false)[] = [
   experience.length > 0 && {
     id: 'experience', kind: 'experience', nav: 'Experience', side: 'bottom', length: [3, 2.6], still: 0.5,
     shots: [
-      { at: 0, position: [-7.4, 0.9, -1.2], target: [0, 0.5, 0], fov: 32 },
-      { at: 1, position: [-7.4, 0.9, 1.4], target: [0, 0.5, 0], fov: 32 },
+      { at: 0, position: [-4.2, 1.15, -6.4], target: [0, 0.5, 0], fov: 32 },
+      { at: 1, position: [-5.0, 1.0, -4.6], target: [0, 0.5, 0], fov: 32 },
     ],
     cues: [{ at: 0.1, over: 0.5, set: { dim: 0.6 } }],
   },
   {
     id: 'contact', kind: 'contact', nav: 'Contact', side: 'bottom', length: [1.6, 1.5], still: 1,
     shots: [
-      { at: 0, position: [-5.4, 1.3, 6.4], target: [0, 0.5, 0.2], fov: 32 },
+      { at: 0, position: [-4.9, 1.3, 6.4], target: [0, 0.5, 0.2], fov: 32 },
       { at: 1, position: [-4.6, 1.2, 6.6], target: [0, 0.5, 0.2], fov: 32 },
     ],
     cues: [{ at: 0.75, over: 1.1, set: { speed: 0, spin: 0, finish: 1, dim: 0 } }],

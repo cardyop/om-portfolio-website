@@ -30,7 +30,7 @@ export function useScrollProgress(mobile: boolean, reduced: boolean) {
           onToggle: self => {
             if (!self.isActive || shown === i) return
             shown = i; setActive(i)
-            gsap.timeline({ overwrite: true }).to(canvas, { opacity: 0, duration: 0.2 }).call(() => { show(i); stage.spin = 0 }).to(canvas, { opacity: 1, duration: 0.3 }, '+=0.05')
+            gsap.timeline({ overwrite: true }).to(canvas, { opacity: 0, duration: 0.2 }).call(() => { show(i); stage.spin = stage.speed = 0 }).to(canvas, { opacity: 1, duration: 0.3 }, '+=0.05')
           },
         }))
         return
