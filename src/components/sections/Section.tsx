@@ -22,10 +22,10 @@ export default function Section({ story, mobile, reduced, children }: Omit<Secti
   )
 }
 
-export const Label = ({ children }: { children: ReactNode }) => <p className="mb-3 text-sm font-semibold text-racing md:mb-4 short:mb-1">{children}</p>
+export const Label = ({ children, lap }: { children: ReactNode; /** Red is kept for the lap counter and the main button */ lap?: boolean }) => <p className={`mb-3 text-sm font-medium md:mb-4 short:mb-1 ${lap ? 'text-racing' : 'text-paper/70'}`}>{children}</p>
 export const Body = ({ children, className = '' }: { children: ReactNode; className?: string }) => <p className={`max-w-[46ch] text-base leading-6 text-paper/85 md:text-lg md:leading-7 short:text-sm short:leading-5 ${className}`}>{children}</p>
 
-const BUTTON = 'glass-button inline-flex h-11 small:h-10 cursor-pointer items-center px-5 font-semibold short:h-9 short:px-4 short:text-sm md:h-12 md:px-6'
+const BUTTON = 'glass-button inline-flex h-11 small:h-10 cursor-pointer items-center px-5 font-medium short:h-9 short:px-4 short:text-sm md:h-12 md:px-6'
 export const PRIMARY = `${BUTTON} glass-red`
 export const SECONDARY = BUTTON
 /** Room inside a glass panel */

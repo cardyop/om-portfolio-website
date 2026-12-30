@@ -9,7 +9,7 @@ export default function ProgressRail({ active, goTo }: { active: number; goTo: (
           <li key={s.id}>
             <button onClick={() => goTo(s.id)} aria-label={s.nav} aria-current={active === i ? 'step' : undefined} className="group relative flex h-7 w-5 cursor-pointer items-center justify-center md:w-7">
               <span aria-hidden className="glass-button pointer-events-none absolute right-full mr-2 hidden bg-night/80 px-3 py-1 text-xs whitespace-nowrap opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 md:block">{s.nav}</span>
-              <span aria-hidden className={`w-1.5 rounded-full transition-all duration-300 ${active === i ? 'h-5 bg-sun' : i < active ? 'h-1.5 bg-racing' : 'h-1.5 bg-paper/50 group-hover:bg-paper'}`} />
+              <span aria-hidden className={`w-1.5 rounded-full transition-colors duration-150 ${active === i ? 'h-5 bg-racing' : i < active ? 'h-1.5 bg-paper/80' : 'h-1.5 bg-paper/35 group-hover:bg-paper'}`} />
             </button>
           </li>
         ))}

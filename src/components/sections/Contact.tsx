@@ -10,12 +10,12 @@ export default function Contact({ goTo, ...props }: SectionProps) {
     <Section {...props}>
       <Glass data-fade className={PANEL}>
       <Label>Contact</Label>
-      <h2 id="contact-title" className="headline">Let’s build something</h2>
+      <h2 id="contact-title" className="headline">{portfolio.contactHeadline}</h2>
       <div className="mt-5 mb-5 flex flex-wrap gap-3 md:mt-7 md:mb-7 short:mt-3 short:mb-3">
         {links.map(([name, href], i) => href.startsWith('http')
           ? <External key={name} href={href} className={i ? SECONDARY : PRIMARY}>{name}</External>
           : <a key={name} href={href} download={name === 'Download my CV' || undefined} className={i ? SECONDARY : PRIMARY}>{name}</a>)}
-        <button onClick={() => goTo('top')} className={SECONDARY}>Back to the start</button>
+        <button onClick={() => goTo('top')} className="h-11 cursor-pointer px-2 text-paper/75 underline-offset-4 transition-colors hover:text-paper hover:underline md:h-12 short:h-9 short:text-sm">Back to the start</button>
       </div>
       <Footer />
       </Glass>

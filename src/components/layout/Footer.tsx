@@ -5,7 +5,7 @@ import { External } from '../sections/Section'
 export default function Footer() {
   const link = 'underline underline-offset-2 hover:text-paper'
   return (
-    <footer className="border-t border-paper/20 pt-4 text-xs leading-5 text-paper/70 short:pt-2 short:leading-4">
+    <footer className="border-t border-paper/10 pt-4 text-xs leading-5 text-paper/70 short:pt-2 short:leading-4">
       <details>
         <summary className="cursor-pointer">Credits for the 3D cars</summary>
         <ul className="mt-2 max-h-32 overflow-y-auto md:columns-2" data-lenis-prevent>

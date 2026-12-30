@@ -16,19 +16,24 @@ export interface Project {
   tech: string[]
   liveUrl: string
   githubUrl: string
-  /** A file in public/projects, 1280 by 800. Leave '' to show the quote or just the text. */
+  /** A file in public/projects, 1280 by 800. Leave '' to show the exchange or just the text. */
   screenshot: string
-  /** Shown instead of a screenshot, for projects without a screen */
-  quote?: string[]
+  /** A short conversation, shown instead of a screenshot for projects without a screen */
+  exchange?: { who: string; says: string }[]
 }
 
 export interface Portfolio {
   name: string
   role: string
   intro: string
+  aboutHeadline: string
   bio: string
+  /** Things worth remembering, shown large below the bio */
+  highlights: { figure: string; text: string }[]
   location: string
   skillsHeadline: string
+  experienceHeadline: string
+  contactHeadline: string
   skills: { group: string; items: string[] }[]
   experience: { role: string; organisation: string; dates: string; detail?: string }[]
   email: string
@@ -44,11 +49,18 @@ export interface Portfolio {
 export const portfolio: Portfolio = {
   name: 'Om Prakash Ojha',
   role: 'Computer science student and video editor',
-  intro: 'Building projects that solve real problems. Still learning, always shipping.', // from your GitHub profile
-  bio: 'I study computer science at KIIT in Bhubaneswar. I build apps, and I edit videos for the IOT Labs Society and the Rigel Foundation.\n\nOne of my Instagram reels passed a million views, and I have won a Capture the Flag cybersecurity competition.',
+  intro: 'I made a college planner, a voice assistant, a race strategy tool and a coding game',
+  aboutHeadline: 'I build apps and edit video',
+  bio: 'I study computer science at KIIT in Bhubaneswar. I also edit videos for the IOT Labs Society and the Rigel Foundation.',
+  highlights: [
+    { figure: '1M+', text: 'views on one of my Instagram reels' },
+    { figure: 'Winner', text: 'of a Capture the Flag cybersecurity competition' },
+  ],
   location: 'Bhubaneswar, India',
 
-  skillsHeadline: 'Under the hood',
+  skillsHeadline: 'What I work with',
+  experienceHeadline: 'Studying and editing',
+  contactHeadline: 'Have an app or a video in mind?',
   skills: [ // from your resume, plus what the four projects below are built with
     { group: 'Programming', items: ['Python', 'Java', 'C', 'JavaScript'] },
     { group: 'Web and apps', items: ['HTML', 'CSS', 'React', 'Tailwind CSS', 'Electron'] },
@@ -94,7 +106,11 @@ export const portfolio: Portfolio = {
       liveUrl: '',
       githubUrl: 'https://github.com/cardyop/jarvis-voice-assistant',
       screenshot: '',
-      quote: ['It’s hammer time.', 'Play a song on YouTube.', 'Over and out.'],
+      exchange: [ // the real start and end phrases, and the notice Jarvis really shows
+        { who: 'You', says: 'It’s hammer time' },
+        { who: 'Jarvis', says: 'Listening. Say “over and out” when you are done' },
+        { who: 'You', says: 'Play a song on YouTube. Over and out' },
+      ],
     },
     {
       name: 'StratAI',
